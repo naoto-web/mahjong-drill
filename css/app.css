@@ -278,6 +278,9 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .tg-verdict { display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; padding: 8px; margin-top: 10px; font-size: 14px; }
 .tg-verdict.ok { background: #e8f5ef; }
 .tg-verdict.ng { background: #fdecec; }
+.tg-verdict.maybe { background: #fff6dc; }
+.tg-verdict small { display: block; }
+.tg-alts { font-size: 12px; color: var(--sub); }
 .tg-verdict img { width: 42%; max-width: 180px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .tg-verdict p { margin: 3px 0; }
 .tg-verdict small { color: var(--sub); }

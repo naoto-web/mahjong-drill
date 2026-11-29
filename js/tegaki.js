@@ -107,7 +107,7 @@ var Tegaki = (function () {
   function prompt(n) {
     return [
       '画像は' + (n > 1 ? n + '枚あり、どれも' : '') + '、スマホの画面に指で書いた手書きの字です（麻雀の用語・人名・競技規定の言葉や数字）。',
-      '書かれている字を、見えたとおりに1字ずつ書き起こして reads に入れてください（画像1枚につき1つ、画像の順番どおり）。',
+      '書かれている字を、見えたとおりに1字ずつ書き起こして reads に入れてください（画像1枚につき1つ、画像の順番どおり）。いちばんそう見える読みを read に、ほかに考えられる読み（形の似た別の字など）があれば alts に2つまで（なければ空）。',
       '・ありそうな言葉に直さない。たとえば点画やへん・つくりがちがえば、意味の通らない字の並びになっても、書かれた字のまま書く。',
       '・形が崩れていても、どの字かが分かればその字にする。どうしても読めない字は「？」。何も書いていない画像は空の文字。',
       '・改行や字の間のすき間は無視して、左上から順につなげる。漢字・ひらがな・カタカナ・数字・記号（＋ − △ 〜 ・ など）もそのまま。数字は半角。'
@@ -143,41 +143,86 @@ var Tegaki = (function () {
     return { ok: false, comment: '字数がちがいます（書いた字 ' + R.length + '字・正解 ' + A.length + '字）' };
   }
 
-  // 判定：Promise<{ ok, items:[{ label, a, read, ok, comment, img }], sec }>
+  // 🔄11/30 Naoto「槓を積と読まれた＝精度がまだこんなものか」→ 2つ足した
+  //  ①候補：AIに読みの候補（ほかに考えられる読み）を2つまで出させる。1番目がちがっても候補に正解があれば「△ たぶん書けている」
+  //    （正解は渡さないので寄せて読む心配はない）
+  //  ②読み直し：Lite の読みが正解と合わない欄があれば、その欄だけ Flash（精度が高い・無料は1日20回）でもう一度読む
+  //  11/30 PCで測った：Flash は考える量が標準だと45秒たっても返事なし・thinkingLevel minimal なら1.4秒（その1回は「槩」と読みちがい）
+  //   ⇒ minimal で12秒まで待つ。返事がなければ Lite の結果のまま（Flash は「もう一人の意見」あつかい）
+  var FLASH = 'gemini-3.5-flash';
+
+  // 判定：Promise<{ ok, items:[{ label, a, read, alts, ok, maybe, comment, img, lite }], sec, flash }>
   function judge(c) {
     if (!pads.some(function (p) { return p.strokes.length; })) return Promise.reject(new Error('まだ何も書いていません'));
     return judgeImage(c, pads.map(function (p) { return p.strokes.length ? image(p) : null; }));
   }
   // 画像（dataURL・空欄ごとの配列。何も書いていない欄は null）を判定。検査（クロコが用意した画像で精度を見る）からも呼ぶ
-  // 混雑（503）・回数の上限（429）は2秒おいて1回だけやり直す
   function judgeImage(c, imgs, model) {
     if (typeof imgs === 'string') imgs = [imgs];
-    return judgeOnce(c, imgs, model).catch(function (e) {
-      if (!e.retry) throw e;
-      return new Promise(function (ok) { setTimeout(ok, 2000); }).then(function () { return judgeOnce(c, imgs, model); });
+    var t0 = Date.now(), bs = blanks(c);
+    function build(reads, idx) { // reads[k] は idx[k] 番目の欄の読み
+      return idx.map(function (i, k) {
+        var b = bs[i], r = reads[k] || { read: '', alts: [] }, id = bs.length === 1 ? c.id : null;
+        var v = compare(b, r.read, id);
+        var hit = !v.ok && (r.alts || []).filter(function (a) { return compare(b, a, id).ok; })[0];
+        return { label: b.label, a: b.a, read: r.read, alts: r.alts || [], ok: v.ok, maybe: !!hit, comment: v.comment, img: imgs[i] };
+      });
+    }
+    var all = bs.map(function (b, i) { return i; });
+    var sent = all.filter(function (i) { return imgs[i]; });
+    return withRetry(function () { return readImages(sent.map(function (i) { return imgs[i]; }), model || MODEL); }).then(function (reads) {
+      var got = build(reads, sent), items = all.map(function (i) {
+        var k = sent.indexOf(i);
+        return k >= 0 ? got[k] : { label: bs[i].label, a: bs[i].a, read: '', alts: [], ok: false, maybe: false, comment: '何も書いていません', img: null };
+      });
+      var redo = sent.filter(function (i) { return !items[i].ok; });
+      var res = { items: items, flash: '' };
+      if (!redo.length || model) return res; // 検査でモデルを指定したときは読み直さない
+      // ② Flash で読み直す（失敗しても Lite の結果は出す）
+      return readImages(redo.map(function (i) { return imgs[i]; }), FLASH, 12000).then(function (reads2) {
+        var again = build(reads2, redo);
+        redo.forEach(function (i, k) { again[k].lite = items[i].read; items[i] = again[k]; });
+        res.flash = 'ok';
+        return res;
+      }).catch(function (e) { res.flash = e.status === 429 ? '今日の Flash の無料回数を使い切りました（Lite の読みのまま）' : 'Flash で読み直せませんでした（' + e.message.slice(0, 40) + '）'; return res; });
+    }).then(function (res) {
+      res.ok = res.items.every(function (x) { return x.ok; });
+      res.sec = (Date.now() - t0) / 1000;
+      return res;
     });
   }
-  function judgeOnce(c, imgs, model) {
+  // 混雑（503）・1分の回数の上限（429）は2秒おいて1回だけやり直す
+  function withRetry(f) {
+    return f().catch(function (e) {
+      if (!e.retry) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 2000); }).then(f);
+    });
+  }
+  // 画像（1枚以上）を読ませる → Promise<[{ read, alts }]>
+  function readImages(imgs, model, limit) {
     if (!key) return Promise.reject(new Error('キーが入っていません'));
-    var t0 = Date.now(), bs = blanks(c), sent = [];
-    imgs.forEach(function (im, i) { if (im) sent.push(i); });
-    model = model || MODEL;
-    var parts = [{ text: prompt(sent.length) }];
-    sent.forEach(function (i) { parts.push({ inline_data: { mime_type: 'image/png', data: imgs[i].split(',')[1] } }); });
+    limit = limit || 20000;
+    var parts = [{ text: prompt(imgs.length) }];
+    imgs.forEach(function (im) { parts.push({ inline_data: { mime_type: 'image/png', data: im.split(',')[1] } }); });
     var body = {
       contents: [{ parts: parts }],
       generationConfig: {
         temperature: 0,
         responseMimeType: 'application/json',
-        responseSchema: { type: 'OBJECT', properties: { reads: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['reads'] }
+        responseSchema: {
+          type: 'OBJECT', required: ['reads'], properties: {
+            reads: { type: 'ARRAY', items: { type: 'OBJECT', required: ['read', 'alts'], properties: { read: { type: 'STRING' }, alts: { type: 'ARRAY', items: { type: 'STRING' } } } } }
+          }
+        }
       }
     };
-    // 20秒で打ち切る（電波が悪いと返事が来ないまま待ち続けるため）
-    var ac = new AbortController(), timer = setTimeout(function () { ac.abort(); }, 20000);
+    if (model === FLASH) body.generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+    // 打ち切る（電波が悪いと返事が来ないまま待ち続けるため）＝Lite 20秒・Flash 12秒
+    var ac = new AbortController(), timer = setTimeout(function () { ac.abort(); }, limit);
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ac.signal
     }).catch(function (e) {
-      throw new Error(e.name === 'AbortError' ? '20秒たっても返事がありません（電波を確認してもう一度）' : '通信できません（' + e.message + '）');
+      throw new Error(e.name === 'AbortError' ? (limit / 1000) + '秒たっても返事がありません（電波を確認してもう一度）' : '通信できません（' + e.message + '）');
     }).finally(function () { clearTimeout(timer); }).then(function (res) {
       return res.json().then(function (j) {
         if (!res.ok) {
@@ -187,28 +232,30 @@ var Tegaki = (function () {
           else if (res.status === 400 || res.status === 403) err = new Error('キーが使えません。「キーを入れ直す」から入れ直してください（' + msg.slice(0, 60) + '）');
           else err = new Error(msg);
           err.retry = res.status === 429 || res.status === 503;
+          err.status = res.status;
           throw err;
         }
         var txt = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('');
         if (!txt) throw new Error('返事が空でした');
-        var reads = JSON.parse(txt).reads || [];
-        var items = bs.map(function (b, i) {
-          var k = sent.indexOf(i), read = k >= 0 ? String(reads[k] || '') : '';
-          var v = compare(b, read, bs.length === 1 ? c.id : null);
-          return { label: b.label, a: b.a, read: read, ok: v.ok, comment: v.comment, img: imgs[i] };
+        return (JSON.parse(txt).reads || []).map(function (r) {
+          return typeof r === 'string' ? { read: r, alts: [] } : { read: String(r.read || ''), alts: (r.alts || []).map(String).filter(function (a) { return a && a !== r.read; }).slice(0, 2) };
         });
-        return { ok: items.every(function (x) { return x.ok; }), items: items, sec: (Date.now() - t0) / 1000 };
       });
     });
   }
 
-  // 結果：空欄ごとに「書いた字の画像・AIが読んだ字・ちがうところ」。最後の○×は本人（kitei.js の下のボタン）
+  // 結果：空欄ごとに「書いた字の画像・AIが読んだ字（候補・Flashの読み直し）・ちがうところ」。最後の○×は本人（kitei.js の下のボタン）
   function resultHtml(r) {
     return r.items.map(function (x) {
-      return '<div class="tg-verdict ' + (x.ok ? 'ok' : 'ng') + '">' + (x.img ? '<img src="' + x.img + '" alt="書いた字">' : '<div class="tg-noimg">（書いていない）</div>') +
-        '<div><b>' + x.label + (x.ok ? '○ 書けています' : '× ちがいます') + '</b>' +
-        '<p>AIが読んだ字：' + UI.esc(x.read || '—') + '</p>' + (x.ok ? '' : '<p>' + UI.esc(x.comment) + '</p>') + '</div></div>';
-    }).join('') + '<p class="tg-note">' + r.sec.toFixed(1) + '秒・AIの読みちがいのこともあるので、自分の字と見比べて下の○×で記録</p>';
+      var st = x.ok ? 'ok' : x.maybe ? 'maybe' : 'ng';
+      var head = x.ok ? '○ 書けています' : x.maybe ? '△ たぶん書けています（AIは迷った）' : '× ちがいます';
+      return '<div class="tg-verdict ' + st + '">' + (x.img ? '<img src="' + x.img + '" alt="書いた字">' : '<div class="tg-noimg">（書いていない）</div>') +
+        '<div><b>' + x.label + head + '</b>' +
+        '<p>AIが読んだ字：' + UI.esc(x.read || '—') + (x.lite != null && x.lite !== x.read ? '<small>（軽いAIは「' + UI.esc(x.lite) + '」→ Flashで読み直し）</small>' : '') + '</p>' +
+        (x.alts.length ? '<p class="tg-alts">ほかの候補：' + x.alts.map(UI.esc).join('・') + '</p>' : '') +
+        (x.ok || x.maybe ? '' : '<p>' + UI.esc(x.comment) + '</p>') + '</div></div>';
+    }).join('') + (r.flash && r.flash !== 'ok' ? '<p class="tg-note">⚠️ ' + UI.esc(r.flash) + '</p>' : '') +
+      '<p class="tg-note">' + r.sec.toFixed(1) + '秒' + (r.flash === 'ok' ? '（Flashで読み直しあり）' : '') + '・AIの読みちがいのこともあるので、自分の字と見比べて下の○×で記録</p>';
   }
 
   function askKey() {
