@@ -57,19 +57,20 @@ var ChinCore = (function () {
     }
     return false;
   }
-  var LEVELS = { '': [2, 9], easy: [1, 2], normal: [3, 4], hard: [5, 9] };
-  var LEVEL_NAME = { easy: 'やさしい', normal: 'ふつう', hard: 'むずかしい' };
-  // 出題：rand＝0〜1の乱数を返す関数、level＝''|easy|normal|hard
-  function make(rand, level) {
-    var lv = LEVELS[level || ''];
+  // 出題：rand＝0〜1の乱数を返す関数、n＝手牌の枚数（4・7・10・13。11/29 Naoto：待ちの数でなく枚数で難しさを選ぶ）
+  // 1面待ちは簡単すぎるので、4・7枚は3割だけ通す／10・13枚は2面以上
+  function make(rand, n) {
+    n = n || 13;
     for (var tries = 0; tries < 200000; tries++) {
       var pool = [];
       for (var i = 0; i < 9; i++) for (var k = 0; k < 4; k++) pool.push(i);
       var c = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-      for (var j = 0; j < 13; j++) { var p = Math.floor(rand() * pool.length); c[pool[p]]++; pool.splice(p, 1); }
+      for (var j = 0; j < n; j++) { var p = Math.floor(rand() * pool.length); c[pool[p]]++; pool.splice(p, 1); }
       var w = waits(c);
-      if (w.length < lv[0] || w.length > lv[1] || hasFifth(c)) continue;
-      return { c: c, waits: w, suit: Math.floor(rand() * 3) };
+      if (!w.length || hasFifth(c)) continue;
+      if (w.length === 1 && (n >= 10 || rand() > 0.3)) continue;
+      if (w.length === 2 && n >= 10 && rand() > 0.5) continue; // 多面張の練習なので2面は半分だけ
+      return { c: c, n: n, waits: w, suit: Math.floor(rand() * 3) };
     }
     return null;
   }
@@ -80,6 +81,6 @@ var ChinCore = (function () {
       return { n: n, forms: forms(c) };
     });
   }
-  return { stdForms: stdForms, forms: forms, waits: waits, hasFifth: hasFifth, make: make, explain: explain, LEVEL_NAME: LEVEL_NAME };
+  return { stdForms: stdForms, forms: forms, waits: waits, hasFifth: hasFifth, make: make, explain: explain };
 })();
 if (typeof module !== 'undefined') module.exports = ChinCore;

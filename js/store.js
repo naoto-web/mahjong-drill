@@ -8,7 +8,7 @@ var Store = (function () {
   try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { data = {}; }
   norm();
 
-  function norm() { data.days = data.days || {}; data.kitei = data.kitei || {}; data.weak = data.weak || {}; }
+  function norm() { data.days = data.days || {}; data.kitei = data.kitei || {}; data.weak = data.weak || {}; data.best = data.best || {}; }
   function db() {
     return new Promise(function (ok, ng) {
       var rq = indexedDB.open('mjdrill', 1);
@@ -61,6 +61,13 @@ var Store = (function () {
   }
   function cardInfo(id) { return data.kitei[id] || null; }
   function isWeakCard(id) { var c = data.kitei[id]; return !!c && c.last === 'ng'; }
-  function reset() { data = { days: {}, kitei: {}, weak: {} }; save(); }
-  return { record: record, day: day, total: total, weak: weak, card: card, cardInfo: cardInfo, isWeakCard: isWeakCard, reset: reset, today: today };
+  function reset() { data = { days: {}, kitei: {}, weak: {}, best: {} }; save(); }
+  // タイムアタックの自己ベスト（小さいほど良い）。更新したら true
+  function best(key) { return data.best[key] || null; }
+  function setBest(key, v) {
+    var b = data.best[key];
+    if (b && b.v <= v.v) return false;
+    data.best[key] = v; save(); return true;
+  }
+  return { best: best, setBest: setBest, record: record, day: day, total: total, weak: weak, card: card, cardInfo: cardInfo, isWeakCard: isWeakCard, reset: reset, today: today };
 })();

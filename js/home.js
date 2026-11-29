@@ -13,7 +13,7 @@ var Home = (function () {
     var t = Store.weak('tensu');
     Object.keys(t).forEach(function (k) { if (t[k][0] >= 3 && t[k][1] / t[k][0] < 0.7) out.push('符と点数：' + TensuCore.CAT_NAME[k] + '（' + rate(t[k]) + '）'); });
     var ch = Store.weak('chin');
-    Object.keys(ch).forEach(function (k) { if (ch[k][0] >= 3 && ch[k][1] / ch[k][0] < 0.7) out.push('清一色：' + k + '待ち（' + rate(ch[k]) + '）'); });
+    Object.keys(ch).forEach(function (k) { if (ch[k][0] >= 3 && ch[k][1] / ch[k][0] < 0.7) out.push('清一色：' + k + '（' + rate(ch[k]) + '）'); });
     var w = Kitei.weakCount();
     if (w) out.push('規定カード：苦手 ' + w + '枚');
     return out;

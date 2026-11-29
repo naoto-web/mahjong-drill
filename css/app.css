@@ -119,9 +119,12 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .chin-hand { margin: 10px 0 14px; flex-wrap: nowrap; gap: 0; }
 .chin-hand .tile { --tw: min(25px, calc((100vw - 64px) / 13)); --th: calc(var(--tw) * 1.33); }
 .chin-pick { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-bottom: 8px; }
-.chin-pick button { border: 2px solid #d6dadf; background: #fff; border-radius: 8px; padding: 6px 0; display: flex; justify-content: center; }
+.chin-pick { margin-top: 14px; }
+.chin-pick button { position: relative; border: 2px solid #d6dadf; background: #fff; border-radius: 8px; padding: 6px 0; display: flex; justify-content: center; transition: transform .08s; }
 .chin-pick button .tile { --tw: 24px; --th: 32px; }
-.chin-pick button.on { border-color: var(--accent); background: var(--accent-soft); }
+/* 選んだ牌：太い緑枠＋浮かせる＋右上に✓（11/29 Naoto「選択した牌が分かりづらい」） */
+.chin-pick button.on { border: 3px solid var(--accent); background: #cdebdc; transform: translateY(-7px); box-shadow: 0 4px 0 #1e7d5640; }
+.chin-pick button.on::after { content: '✓'; position: absolute; top: -9px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
 .chin-pick button.hit, .lg.hit { border-color: var(--accent); background: #d9f0e4; }
 .chin-pick button.miss, .lg.miss { border-color: #e8a33a; background: #fff3c4; }
 .chin-pick button.extra, .lg.extra { border-color: var(--ng); background: #fdecec; }
@@ -133,6 +136,16 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .chin-form .meld { display: inline-flex; }
 .chin-form .tile { --tw: 20px; --th: 27px; }
 .chin-form small { color: var(--sub); }
+.chin-mode { margin-top: 2px; }
+.ta-bar { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; margin-bottom: 4px; }
+.ta-bar #taTime { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+.ta-card { text-align: center; }
+.ta-best { font-size: 15px; }
+.ta-best.new { color: var(--accent); font-weight: 700; font-size: 18px; }
+.ta-sum { font-size: 15px; }
+.ta-list { text-align: left; display: inline-block; margin: 4px auto 10px; font-size: 14px; }
+.ta-list small { color: var(--sub); }
+.tag.ng-tag { background: #fdecec; color: var(--ng); }
 /* 規定カード */
 .progress-line { font-size: 13px; color: var(--sub); margin-top: 6px; }
 .flash .fq { font-size: 18px; line-height: 1.7; min-height: 4em; }

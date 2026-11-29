@@ -4,6 +4,7 @@ var Main = (function () {
   var TITLES = { home: '麻雀ドリル', tensu: '🀄 点数計算', chin: '🎋 清一色の待ち当て', kitei: '📜 競技規定・用語' };
   var tab = 'home';
   function show(name) {
+    if (tab === 'chin' && name !== 'chin' && window.Chin) Chin.leave(); // タイムアタックの時計を止める
     tab = name;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
     document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== 'view-' + name; });
