@@ -182,8 +182,13 @@ var Tegaki = (function () {
   function askKey() {
     var k = window.prompt('Gemini の API キー（AQ. か AIza で始まる文字）を貼ってください。\nこのスマホの中だけに保存します。空にして OK でキーを消します。', '');
     if (k === null) return Promise.resolve(false);
-    k = k.trim();
-    return saveKey(k).then(function () { UI.toast(k ? 'キーを保存しました' : 'キーを消しました'); return true; })
+    k = k.replace(/\s/g, ''); // 貼るときに混ざる空白・改行を取る
+    // キー一覧の「…」で省略された表示をコピーすると短くなる（11/29 スマホで発生）
+    if (k && (k.length < 35 || k.indexOf('…') >= 0 || k.indexOf('...') >= 0)) {
+      alert('キーが短すぎるか「…」が入っています（' + k.length + '文字）。省略された表示をコピーしたかもしれません。キーの右のコピーボタンでコピーし直してください。');
+      return Promise.resolve(false);
+    }
+    return saveKey(k).then(function () { UI.toast(k ? 'キーを保存しました（' + k.length + '文字・' + k.slice(0, 4) + '…' + k.slice(-3) + '）' : 'キーを消しました'); return true; })
       .catch(function (e) { alert('キーを保存できませんでした：' + e); return false; });
   }
 
