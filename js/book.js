@@ -30,15 +30,25 @@ var Book = (function () {
       if (c && probs === null) { probs = c; paint(); }
       if (fetched) return;
       return Sync.api({ action: 'book' }).then(function (res) {
-        fetched = true; err = '';
+        fetched = true; fetchedAt = Date.now(); err = '';
         var changed = !probs || probs.length !== res.rows.length || JSON.stringify(probs) !== JSON.stringify(res.rows);
         probs = res.rows.sort(function (a, b) { return a.no - b.no; });
-        if (changed) { Sync.cache('uzakuBook', probs).catch(function (e) { UI.toast('ウザク本をスマホに保存できません：' + e); }); if (!q || first) paint(); }
+        if (changed) {
+          Sync.cache('uzakuBook', probs).catch(function (e) { UI.toast('ウザク本をスマホに保存できません：' + e); });
+          // 🔄11/30 解いている問題も新しい中身に差し替える（解説を足したのに古い写しのまま出ていた）
+          if (q) { var nq = probs.filter(function (p) { return p.no === q.no; })[0]; if (nq) q = nq; }
+          paint();
+        }
       });
     }).catch(function (e) { fetched = true; err = String(e.message || e); paint(); }) // 失敗しても次にアプリを開くまで取り直さない（描き直しのたびに通信しない）
       .then(function () { loading = false; });
   }
   function paint() { if (Nani.isBook()) Nani.render(); }
+  // アプリを開きっぱなしでも、画面に戻ってきたとき（前回の取得から10分以上）にシートを読み直す＝クロコが足した問題・解説が届く
+  var fetchedAt = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && fetched && Date.now() - fetchedAt > 600000) { fetched = false; if (Nani.isBook()) load(); }
+  });
 
   // 次の問題
   function pickNext() {
