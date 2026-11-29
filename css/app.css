@@ -138,6 +138,23 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 /* アニメーションが遅れても見えるよう、最初から不透明（0.6秒で要素ごと消す） */
 @keyframes cfPop { 0% { transform: translate(-50%, -50%) scale(.85); } 25% { transform: translate(-50%, -50%) scale(1.06); } 100% { transform: translate(-50%, -50%) scale(1); } }
 .ta-review { text-align: left; }
+/* 📊 苦手分析 */
+.chin-mode button { padding: 5px 10px; }
+.an-h { margin: 0 0 2px; }
+.an-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+.an-row.worst .an-l { color: var(--ng); font-weight: 700; }
+.an-l { width: 6.5em; flex: none; }
+.an-bar { flex: 1; height: 12px; background: #eef0f2; border-radius: 6px; overflow: hidden; }
+.an-bar i { display: block; height: 100%; border-radius: 6px; }
+.an-bar i.miss { background: #e8a33a; }
+.an-bar i.extra { background: var(--ng); }
+.an-bar i.ok { background: var(--accent); }
+.an-v { width: 5.5em; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.an-v small { margin-left: 4px; color: var(--sub); font-size: 11px; }
+.an-msg { margin: 8px 0 0; font-size: 14px; }
+.tr-miss { margin-top: 6px; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tr-miss .tile { --tw: 20px; --th: 27px; }
+.tr-miss small { color: var(--sub); margin-right: 6px; }
 .tr-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; }
 .tr-row > span { width: 3.5em; color: var(--sub); }
 .tr-row .tile { --tw: 22px; --th: 29px; }

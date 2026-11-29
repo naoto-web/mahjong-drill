@@ -28,7 +28,7 @@ var Chin = (function () {
 
   function chipsHtml() {
     var h = '<div class="chips">' + SIZES.map(function (s) { return '<button data-n="' + s + '"' + (s === n ? ' class="on"' : '') + '>' + s + '枚</button>'; }).join('') + '</div>';
-    h += '<div class="seg chin-mode">' + [['p', '練習'], ['5', '⏱ 5問'], ['10', '⏱ 10問']].map(function (m) {
+    h += '<div class="seg chin-mode">' + [['p', '練習'], ['5', '⏱ 5問'], ['10', '⏱ 10問'], ['a', '📊 分析']].map(function (m) {
       return '<button data-mode="' + m[0] + '"' + (m[0] === mode ? ' class="on"' : '') + '>' + m[1] + '</button>'; }).join('') + '</div>';
     return h;
   }
@@ -37,6 +37,7 @@ var Chin = (function () {
     stopTick();
     var root = document.getElementById('chinBody');
     var h = chipsHtml();
+    if (mode === 'a') { root.innerHTML = h + analysisHtml(); return; }
     if (mode !== 'p' && (!ta || ta.state === 'ready')) { root.innerHTML = h + readyHtml(); return; }
     if (mode !== 'p' && ta.state === 'end') { root.innerHTML = h + endHtml(); return; }
     if (!q) newQ();
@@ -115,6 +116,55 @@ var Chin = (function () {
     }
     return h;
   }
+  // 📊 苦手分析（11/29 Naoto）：これから解く分から記録（それより前は数しか残っていない）
+  var MIN_N = 3; // 出てきた回数がこれ未満の形は判定しない
+  function pct(a) { return a[0] ? Math.round(a[1] / a[0] * 100) : 0; }
+  function barRow(label, a, kind, worst) {
+    var p = pct(a), enough = a[0] >= MIN_N;
+    return '<div class="an-row' + (worst ? ' worst' : '') + '"><span class="an-l">' + label + '</span>' +
+      '<span class="an-bar"><i class="' + kind + '" style="width:' + (enough ? p : 0) + '%"></i></span>' +
+      '<span class="an-v">' + (enough ? p + '%' : '—') + '<small>' + a[1] + '/' + a[0] + '</small></span></div>';
+  }
+  function analysisHtml() {
+    var s = Store.chinStats();
+    var total = Object.keys(s.byW).reduce(function (x, k) { return x + s.byW[k][0]; }, 0);
+    if (!total) return '<div class="card"><p>まだ記録がありません。</p><p class="small">練習かタイムアタックで解くと、ここに「見落としやすい待ちの形」などが出ます（11/29 から記録）。</p></div>';
+    var h = '<div class="card an-card"><h3 class="an-h">待ちの形ごとの見落とし率</h3><p class="small">その形で待っている牌を、選びそこねた割合（' + MIN_N + '回未満は—）</p>';
+    var worst = null;
+    C.TYPES.forEach(function (t) { var a = s.types[t]; if (a && a[0] >= MIN_N && a[1] && (!worst || pct(a) > pct(s.types[worst]))) worst = t; });
+    C.TYPES.forEach(function (t) { h += barRow(t, s.types[t] || [0, 0], 'miss', t === worst); });
+    if (worst) h += '<p class="an-msg">🔴 いちばん見落としやすいのは <b>' + worst + '</b>（' + pct(s.types[worst]) + '%）</p>';
+    h += '</div>';
+
+    h += '<div class="card an-card"><h3 class="an-h">選びすぎの傾向</h3><p class="small">待ちでない牌を余計に選んだ割合（手にその牌が何枚あるか別）</p>';
+    var HELD = ['手にない牌', '1枚ある牌', '2枚ある牌', '3枚ある牌', '4枚ある牌'], wx = null;
+    HELD.forEach(function (lb, i) { var a = s.held[i]; if (a && a[0] >= MIN_N && a[1] && (wx === null || pct(a) > pct(s.held[wx]))) wx = i; });
+    HELD.forEach(function (lb, i) { h += barRow(lb, s.held[i] || [0, 0], 'extra', i === wx); });
+    if (wx !== null) h += '<p class="an-msg">🔴 <b>' + HELD[wx] + '</b>を待ちだと思いがち（' + pct(s.held[wx]) + '%）' + (wx === 4 ? '。4枚使っている牌は待ちにならない' : '') + '</p>';
+    h += '</div>';
+
+    h += '<div class="card an-card"><h3 class="an-h">正答率</h3><p class="small">枚数別</p>';
+    var wk = Store.weak('chin');
+    SIZES.forEach(function (sz) { var a = wk[sz + '枚']; h += barRow(sz + '枚', a ? [a[0], a[1]] : [0, 0], 'ok', false); });
+    h += '<p class="small">待ちの数別</p>';
+    ['2面', '3面', '4面以上'].forEach(function (k) { h += barRow(k, s.byW[k] || [0, 0], 'ok', false); });
+    h += '</div>';
+
+    var ms = s.mistakes.slice(0, 10);
+    if (ms.length) {
+      h += '<h3>最近のまちがい（' + ms.length + '問）</h3>';
+      ms.forEach(function (m) {
+        var t = function (k) { return m.suit * 9 + k - 1; }, hand = [];
+        m.c.split('').forEach(function (k, i) { for (var j = 0; j < +k; j++) hand.push(t(i + 1)); });
+        h += '<div class="card ta-review"><div class="small">' + m.d.slice(5).replace('-', '/') + '・' + m.n + '枚</div>' +
+          '<div class="hand-tiles chin-hand" style="--n:' + hand.length + '">' + Tiles.row(hand) + '</div>' +
+          '<div class="tr-row"><span>正解</span>' + Tiles.row(m.w.map(t)) + '</div>' +
+          '<div class="tr-row"><span>選んだ</span>' + (m.p.length ? Tiles.row(m.p.map(t)) : '<small>パス</small>') + '</div>' +
+          (m.m.length ? '<div class="tr-miss">見落とし：' + m.m.map(function (x) { return Tiles.one(t(x.n)) + '<small>' + x.types.join('・') + '</small>'; }).join('　') + '</div>' : '') + '</div>';
+      });
+    }
+    return h;
+  }
   function elapsed() { return ta ? ta.solve + (ta.t0 ? (Date.now() - ta.t0) / 1000 : 0) : 0; }
   function startTick() {
     ta.t0 = Date.now();
@@ -127,6 +177,8 @@ var Chin = (function () {
     if (done || busy) return;
     var ok = anySel() && isOk(); // 何も選ばずに押した＝パス（まちがい扱い）
     Store.record('chin', ok, n + '枚');
+    var pk = Object.keys(sel).filter(function (k) { return sel[k]; }).map(Number);
+    Store.chinLog(C.grade(q.c, q.waits, pk), q, pk, ok); // 苦手分析の記録
     if (mode !== 'p') {
       // タイムアタック：真ん中に⭕／❌を0.6秒出して、そのまま次の問題へ（11/29 Naoto）。0.6秒はタイムに入れない
       var sec = (Date.now() - ta.t0) / 1000; stopTick();

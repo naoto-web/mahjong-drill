@@ -81,6 +81,41 @@ var ChinCore = (function () {
       return { n: n, forms: forms(c) };
     });
   }
-  return { stdForms: stdForms, forms: forms, waits: waits, hasFifth: hasFifth, make: make, explain: explain };
+  // 待ち n の「形」（苦手分析用・11/29）：n を足した14枚の分け方で、n が入った面子から決める
+  // 雀頭＝単騎／刻子＝シャンポン／順子の真ん中＝カンチャン／順子の端＝両面（12に3・89に7だけペンチャン）／七対子
+  // 1つの牌が2つの形で待ちになっていれば両方
+  var TYPES = ['単騎', 'シャンポン', '両面', 'カンチャン', 'ペンチャン', '七対子'];
+  function waitTypes(c13, n) {
+    var c = c13.slice(); c[n - 1]++;
+    var set = {};
+    forms(c).forEach(function (f) {
+      if (f.kind === 'chiitoi') { set['七対子'] = 1; return; }
+      f.groups.forEach(function (g) {
+        if (g.indexOf(n) < 0) return;
+        if (g.length === 2) set['単騎'] = 1;
+        else if (g[0] === g[1]) set['シャンポン'] = 1;
+        else if (g[1] === n) set['カンチャン'] = 1;
+        else if ((g[0] === n && g[2] === 9) || (g[2] === n && g[0] === 1)) set['ペンチャン'] = 1;
+        else set['両面'] = 1;
+      });
+    });
+    return TYPES.filter(function (t) { return set[t]; });
+  }
+  // 1問の採点を集計の形に：types＝形ごと[出た回数, 見落とし]・held＝待ちでない牌を手の枚数ごと[出た回数, 余計に選んだ]・misses＝見落とした牌と形
+  function grade(c13, waits, picked) {
+    var r = { types: {}, held: {}, misses: [] };
+    waits.forEach(function (n) {
+      var ts = waitTypes(c13, n), miss = picked.indexOf(n) < 0;
+      ts.forEach(function (t) { var a = r.types[t] = r.types[t] || [0, 0]; a[0]++; if (miss) a[1]++; });
+      if (miss) r.misses.push({ n: n, types: ts });
+    });
+    for (var k = 1; k <= 9; k++) {
+      if (waits.indexOf(k) >= 0) continue;
+      var h = c13[k - 1], b = r.held[h] = r.held[h] || [0, 0];
+      b[0]++; if (picked.indexOf(k) >= 0) b[1]++;
+    }
+    return r;
+  }
+  return { waitTypes: waitTypes, grade: grade, TYPES: TYPES, stdForms: stdForms, forms: forms, waits: waits, hasFifth: hasFifth, make: make, explain: explain };
 })();
 if (typeof module !== 'undefined') module.exports = ChinCore;
