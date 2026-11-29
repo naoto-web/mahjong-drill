@@ -33,10 +33,10 @@ var Nani = (function () {
     if (mode !== 'p' && (!ta || ta.state === 'ready')) { root.innerHTML = h + readyHtml(); return; }
     if (mode !== 'p' && ta.state === 'end') { root.innerHTML = h + endHtml(); return; }
     if (!q) newQ();
-    h += '<div class="card' + (done ? '' : ' chin-q') + '">';
+    h += '<div class="card nani-card">';
     if (mode !== 'p') h += '<div class="ta-bar"><b>' + (ta.i + 1) + ' / ' + ta.total + '問</b><span id="taTime">' + fmtSec(elapsed()) + '</span></div>';
     h += '<div class="meta">何を切る？（' + q.sh + '向聴・受け入れがいちばん多い牌）</div>';
-    // 14枚＝7枚×2段の大きなボタン（そのまま選ぶ牌）
+    // 14枚＝横1列（🔄11/29 Naoto「一列に」・そのまま選ぶ牌）
     h += '<div class="nani-pick">';
     C.list(q.c).forEach(function (t, i) {
       var cls = pick === t ? 'on' : '';

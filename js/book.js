@@ -73,11 +73,12 @@ var Book = (function () {
     if (!probs.length) { root.innerHTML = top + headHtml() + '<div class="card"><p>まだ問題がありません。</p><p class="small">ウザク本の写真をクロコへ送ると、文字にしてここに入ります。</p></div>'; return; }
     if (!q) newQ();
     if (!q) { root.innerHTML = top + headHtml() + '<div class="card"><p>🎉 まちがえている問題はありません。</p><p class="small">「おまかせ」で続きを解けます。</p></div>'; return; }
-    var st = Store.bookStats()[q.no];
-    var h = top + headHtml() + '<div class="card book' + (done ? '' : ' chin-q') + '" id="bookBox">';
-    h += '<div class="book-meta"><b>' + pad(q.no) + '</b> ' + UI.esc(q.kyoku + ' ' + q.seat + ' ' + q.jun + '巡目') +
-      '<span class="book-dora">ドラ表示 ' + Tiles.one(tileOf(q.ind).t, { red: tileOf(q.ind).red }) + '</span></div>';
-    h += '<div class="small">' + (st ? 'このアプリで ' + st.n + '回中 ' + st.ok + '回正解（前回 ' + (st.last === 'ok' ? '○' : '×') + '）' : 'はじめて' + (q.mine === '×' ? '・本の1回目は×' : '')) + '</div>';
+    // 🔄11/29 Naoto：解く前は問題番号・前回の○×を見せない（答えを覚えてしまう）＝答えのあとに出す。手牌は上のほう・1列。ドラは王牌7枚（左から3枚目が表示牌）
+    var ind = tileOf(q.ind), wall = '';
+    for (var w = 0; w < 7; w++) wall += w === 2 ? Tiles.one(ind.t, { red: ind.red }) : Tiles.one(0, { back: true });
+    var h = top + headHtml() + '<div class="card nani-card book" id="bookBox">';
+    h += '<div class="book-meta">' + UI.esc(q.kyoku + ' ' + q.seat + ' ' + q.jun + '巡目') +
+      '<span class="book-wall">ドラ表示<span class="wall">' + wall + '</span></span></div>';
     h += '<div class="nani-pick">';
     hand.forEach(function (x, i) {
       var cls = pick === i ? 'on' : '';
@@ -93,7 +94,9 @@ var Book = (function () {
 
   function resultHtml() {
     var a = tileOf(q.ans).t, pt = pick === null ? null : hand[pick].t, ok = pt === a, pass = pt === null;
-    var h = '<div class="chin-judge ' + (ok ? 'ok' : pass ? 'pass' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : pass ? '⏭ パス' : '❌ 不正解') + '</div>' +
+    var st = Store.bookStats()[q.no];
+    var h = '<div class="book-after"><b>' + pad(q.no) + '</b>　' + (st ? 'このアプリで ' + st.n + '回中 ' + st.ok + '回正解' : '') + '</div>';
+    h += '<div class="chin-judge ' + (ok ? 'ok' : pass ? 'pass' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : pass ? '⏭ パス' : '❌ 不正解') + '</div>' +
       '<div class="cj-sub">本の答え ' + tileName(a) + '切り' + (q.mine ? '　（本の1回目 ' + q.mine + (q.mine2 ? '・2回目 ' + q.mine2 : '') + '）' : '') + '</div></div>';
     if (q.memo) h += '<div class="book-memo">📝 <b>自分のメモ</b><br>' + UI.esc(q.memo) + '</div>';
     h += '<table class="nani-table"><tr><th>切る牌</th><th>受け入れ（本・' + q.sh + 'シャンテン）</th></tr>';

@@ -162,21 +162,26 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 /* 決定ボタン：タブのすぐ上に固定（解説をスクロールしても同じ場所） */
 /* 🔄11/29 Naoto「もう一段上に」：タブの上に約70pxの余白をあけて、親指を曲げずに届く高さへ */
 #chinBody, #naniBody { padding-bottom: 166px; }
-/* 何切る（nani.js）：14枚＝7枚×2段の大きなボタン */
-.nani-pick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px 5px; margin: 14px 0 8px; }
-.nani-pick button { position: relative; border: 2px solid #d6dadf; background: #fff; border-radius: 10px; padding: 6px 0; min-height: 62px; display: flex; justify-content: center; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.nani-pick button .tile { --tw: min(34px, calc((100vw - 110px) / 7)); --th: calc(var(--tw) * 1.33); }
-.nani-pick button.on { border: 3px solid var(--accent); background: #cdebdc; }
-.nani-pick button.on::after { content: '✂'; position: absolute; top: -9px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
-.nani-pick button.hit { border-color: var(--accent); background: #d9f0e4; }
-.nani-pick button.miss { border-color: #e8a33a; background: #fff3c4; }
-.nani-pick button.extra { border-color: var(--ng); background: #fdecec; }
-.card.chin-q .nani-pick { margin-top: auto; }
+/* 何切る（nani.js・book.js）：🔄11/29 Naoto「一列にしてほしい」＝14枚を本と同じく横1列。選んだ牌は少し持ち上げる。手牌はカードの上のほう（下に寄せない） */
+.card.nani-card { padding: 12px 8px; }
+.nani-pick { display: flex; justify-content: center; align-items: flex-end; gap: 1px; margin: 6px 0 4px; padding-top: 12px; }
+.nani-pick button { position: relative; border: none; background: none; padding: 0 0 6px; display: flex; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.nani-pick button .tile { --tw: min(40px, calc((100vw - 64px) / 14)); --th: calc(var(--tw) * 1.33); transition: transform .08s; }
+.nani-pick button.on .tile { transform: translateY(-10px); }
+.nani-pick button.on::after, .nani-pick button.hit::after, .nani-pick button.miss::after, .nani-pick button.extra::after { content: ''; position: absolute; left: 1px; right: 1px; bottom: 0; height: 4px; border-radius: 2px; background: var(--accent); }
+.nani-pick button.hit .tile { outline: 3px solid var(--accent); border-radius: 3px; }
+.nani-pick button.miss .tile { outline: 3px solid #e8a33a; border-radius: 3px; }
+.nani-pick button.miss::after { background: #e8a33a; }
+.nani-pick button.extra .tile { outline: 3px solid var(--ng); border-radius: 3px; }
+.nani-pick button.extra::after { background: var(--ng); }
+.nani-pick button.draw { margin-left: 6px; }
+.nani-pick button.draw::before { content: 'ツモ'; position: absolute; top: -12px; left: -4px; right: -4px; font-size: 9px; line-height: 1; color: var(--sub); text-align: center; }
+.nani-pick button.draw.on::before { display: none; }
 .book-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; }
-.book-dora { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--sub); margin-left: auto; }
-.book-dora .tile { --tw: 20px; --th: 27px; }
-.nani-pick button.draw::before { content: 'ツモ'; position: absolute; bottom: -15px; left: 0; right: 0; font-size: 10px; color: var(--sub); text-align: center; }
-#bookBox .nani-pick { margin-bottom: 18px; }
+.book-wall { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sub); margin-left: auto; }
+.book-wall .wall { display: inline-flex; gap: 1px; padding: 2px; background: #e9ecef; border-radius: 4px; }
+.book-wall .tile { --tw: 17px; --th: 23px; }
+.book-after { font-size: 13px; color: var(--sub); margin: 8px 0 2px; }
 .book-memo { background: #fff8e1; border: 1px solid #f0d98a; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0; line-height: 1.6; }
 .nani-table td:first-child small.ans { color: var(--accent); }
 .nani-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
