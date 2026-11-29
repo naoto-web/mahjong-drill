@@ -4,7 +4,8 @@
 var Nani = (function () {
   var C = NaniCore;
   var LEVELS = [[0, 'おまかせ'], [1, '1向聴'], [2, '2向聴'], [3, '3向聴']], PENALTY = 10;
-  var sh = 0, mode = 'p', q = null, pick = null, done = false, judgedAt = 0, busy = false;
+  // 🔄11/30 Naoto「何切るは基本ウザク本しかやらない・1シャンテンとかのはいらない」：最初から📕本・自動出題（練習／タイムアタック／向聴の選択）は画面に出さない（コードは残す）
+  var sh = 0, mode = 'b', q = null, pick = null, done = false, judgedAt = 0, busy = false;
   var ta = null, timer = null;
 
   function fmtSec(s) { return s.toFixed(1) + '秒'; }
@@ -19,8 +20,8 @@ var Nani = (function () {
 
   // 📕ウザク本（11/29）はモードの1つ＝中身は book.js。ウザク本のときは向聴数の選択は出さない
   function chipsHtml() {
-    var h = mode === 'b' ? '' : '<div class="chips">' + LEVELS.map(function (l) { return '<button data-sh="' + l[0] + '"' + (l[0] === sh ? ' class="on"' : '') + '>' + l[1] + '</button>'; }).join('') + '</div>';
-    h += '<div class="seg chin-mode">' + [['p', '練習'], ['5', '⏱ 5問'], ['10', '⏱ 10問'], ['b', '📕 本'], ['a', '📊 分析']].map(function (m) {
+    var h = '';
+    h += '<div class="seg chin-mode">' + [['b', '📕 ウザク本'], ['a', '📊 分析']].map(function (m) {
       return '<button data-mode="' + m[0] + '"' + (m[0] === mode ? ' class="on"' : '') + '>' + m[1] + '</button>'; }).join('') + '</div>';
     return h;
   }
@@ -30,7 +31,7 @@ var Nani = (function () {
     var root = document.getElementById('naniBody');
     var h = chipsHtml();
     if (mode === 'b') { Book.render(root, h); return; }
-    if (mode === 'a') { root.innerHTML = h + Book.analysisHtml() + analysisHtml(); return; }
+    if (mode === 'a') { root.innerHTML = h + (Book.analysisHtml() || '<div class="card"><p class="small">まだ解いていません</p></div>'); return; }
     if (mode !== 'p' && (!ta || ta.state === 'ready')) { root.innerHTML = h + readyHtml(); return; }
     if (mode !== 'p' && ta.state === 'end') { root.innerHTML = h + endHtml(); return; }
     if (!q) newQ();

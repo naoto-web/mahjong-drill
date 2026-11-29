@@ -5,7 +5,6 @@ var Home = (function () {
     { key: 'tensu', tab: 'tensu', icon: '🀄', name: '符と点数', sub: '麻雀問題① 問題2・3', unit: '題' },
     { key: 'table', tab: 'tensu', icon: '🔢', name: '点数表', sub: '70・90・110符と親', unit: '問' },
     { key: 'chin', tab: 'chin', icon: '🎋', name: '清一色の待ち当て', sub: '13枚の待ちを全部', unit: '問' },
-    { key: 'nani', tab: 'nani', icon: '✂️', name: '何切る（牌効率）', sub: '受け入れ最大の打牌', unit: '問' },
     { key: 'uzaku', tab: 'nani', book: true, icon: '📕', name: 'ウザク本', sub: '本の何切る（自分専用）', unit: '問' },
     { key: 'kitei', tab: 'kitei', icon: '📜', name: '規定・用語・漢字', sub: '麻雀問題② 問題1〜4', unit: '枚' }
   ];

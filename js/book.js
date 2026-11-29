@@ -63,12 +63,17 @@ var Book = (function () {
       if (ra === 3) { var da = st[a.no].d || '', db = st[b.no].d || ''; if (da !== db) return da < db ? -1 : 1; }
       return rnd[a.no] - rnd[b.no];
     });
-    if (q && list.length > 1 && list[0].no === q.no) return list[1]; // 同じ問題が続かないように
+    // 同じ問題が続かないように。アプリを開き直したときも前回最後に出した問題からは始めない（🔄11/30 Naoto「毎回同じ問題スタートな気がする」）
+    var last = q ? q.no : lastNo();
+    if (list.length > 1 && list[0].no === last) return list[1];
     return list[0];
   }
+  function lastNo() { try { return +localStorage.getItem('mjdrill_bookLast') || 0; } catch (e) { return 0; } }
+  function setLastNo(n) { try { localStorage.setItem('mjdrill_bookLast', String(n)); } catch (e) {} } // 小さい印だけ＝保存できなくても困らない
   function newQ() {
     q = pickNext(); pick = null; done = false;
     if (!q) return;
+    setLastNo(q.no);
     var all = parse(q.hand), d = tileOf(q.draw), i;
     all.sort(function (a, b) { return a.t - b.t || (a.red ? -1 : 1); });
     for (i = all.length - 1; i >= 0; i--) if (all[i].t === d.t && all[i].red === d.red) break; // ツモった牌は右端に（本と同じ）
