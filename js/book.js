@@ -120,7 +120,6 @@ var Book = (function () {
     h += '<div class="chin-judge ' + (ok ? 'ok' : pass ? 'pass' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : pass ? '⏭ パス' : '❌ 不正解') + '</div>' +
       '<div class="cj-sub">本の答え ' + tileName(a) + '切り' + (q.mine ? '　（本の1回目 ' + q.mine + (q.mine2 ? '・2回目 ' + q.mine2 : '') + '）' : '') + '</div></div>';
     if (q.exp) h += '<div class="book-exp"><div class="be-h">📖 本の解説</div>' + expHtml(q.exp) + '</div>';
-    if (q.memo) h += '<div class="book-memo">📝 <b>自分のメモ（本の赤ペン）</b><br>' + richText(q.memo) + '</div>';
     h += noteHtml();
     h += '<table class="nani-table"><tr><th>切る牌</th><th>受け入れ（本・' + q.sh + 'シャンテン）</th></tr>';
     var inList = false;
@@ -173,17 +172,18 @@ var Book = (function () {
     if (cur.trim()) lines.push(cur.trim());
     return lines.map(function (l) { return '<p class="be-s">' + richText(l) + '</p>'; }).join('');
   }
-  // ✏️ 追加メモ（11/30 Naoto）：答えのあとに自分で書く。牌の書き方は richText と同じ
+  // 📝 自分のメモ（🔄11/30 Naoto「追加ではなく既存のメモを修正できる形に」）：最初は本の赤ペンのメモ → 「直す」で書きかえ・書き足し。牌の書き方は richText と同じ
   var editing = false;
+  function noteText() { var n = Store.bookNote(q.no); return n === null ? (q.memo || '') : n; }
   function noteHtml() {
-    var t = Store.bookNote(q.no);
+    var t = noteText();
     if (editing) {
-      return '<div class="book-note edit"><b>✏️ 追加メモ</b><textarea id="bNoteTx" rows="4" placeholder="例：4mより7pを残す。[中]のポンも考える">' + UI.esc(t) + '</textarea>' +
-        '<p class="small">牌の書き方：<b>4m 8p 3s 中</b>（数字＋m萬子・p筒子・s索子／0＝赤5）→ 牌の絵になります。①〜⑨もピンズの絵に。漢字は [四] [中] のようにかっこで。</p>' +
+      return '<div class="book-memo edit"><b>📝 自分のメモ</b><textarea id="bNoteTx" rows="4" placeholder="例：4mより7pを残す。[中]のポンも考える">' + UI.esc(t) + '</textarea>' +
+        '<p class="small">牌の書き方：<b>4m 8p 3s</b>（数字＋m萬子・p筒子・s索子／0＝赤5）→ 牌の絵になります。①〜⑨もピンズの絵に。漢字は [四] [中] のようにかっこで。</p>' +
         '<div class="bn-btns"><button data-note="save" class="primary">保存</button><button data-note="cancel">やめる</button></div></div>';
     }
-    if (t) return '<div class="book-note"><div class="bn-h"><b>✏️ 追加メモ</b><button data-note="edit" class="link">直す</button></div>' + richText(t) + '</div>';
-    return '<button data-note="edit" class="book-note-add">✏️ 追加メモを書く</button>';
+    if (t) return '<div class="book-memo"><div class="bn-h"><b>📝 自分のメモ</b><button data-note="edit" class="link">✏️ 直す</button></div>' + richText(t) + '</div>';
+    return '<button data-note="edit" class="book-note-add">📝 メモを書く</button>';
   }
 
   function check() {
@@ -228,7 +228,7 @@ var Book = (function () {
       if (done) {
         if (Date.now() - judgedAt <= 150) return;
         var tx = document.getElementById('bNoteTx');
-        if (editing && tx && tx.value.trim() !== Store.bookNote(q.no) && !confirm('書きかけのメモを保存せずに次へ進みますか？')) return;
+        if (editing && tx && tx.value.trim() !== noteText().trim() &&!confirm('書きかけのメモを保存せずに次へ進みますか？')) return;
         editing = false; newQ(); Nani.render(); window.scrollTo(0, 0);
       }
       else { judgedAt = Date.now(); check(); }

@@ -20,7 +20,7 @@ var Store = (function () {
     nn.roles = nn.roles || {}; nn.picked = nn.picked || {}; nn.back = nn.back || [0, 0]; nn.loss = nn.loss || [0, 0]; nn.byS = nn.byS || {}; nn.mistakes = nn.mistakes || [];
     // ウザク本（11/29）：問題番号ごと { n:解いた回数, ok:正解回数, last:'ok'|'ng', d:最後に解いた日, p:最後に切った牌 }
     data.book = data.book || {};
-    // ウザク本の追加メモ（11/30 Naoto）：問題番号ごと { t:本文, d:書いた日時 }。成績と一緒にシートの「まるごと」にも入る（クロコはそこで読める）
+    // ウザク本の自分のメモ（11/30 Naoto）：問題番号ごと { t:本文, d:書いた日時 }。本の赤ペンのメモを直したものもここ。成績と一緒にシートの「まるごと」にも入る（クロコはそこで読める）
     data.bookNote = data.bookNote || {};
   }
   function db() {
@@ -136,12 +136,9 @@ var Store = (function () {
     save();
   }
   function bookStats() { return data.book; }
-  function bookNote(no) { var n = data.bookNote[no]; return n ? n.t : ''; }
-  function setBookNote(no, t) {
-    t = String(t || '').trim();
-    if (t) data.bookNote[no] = { t: t, d: stamp() }; else delete data.bookNote[no];
-    save();
-  }
+  // 🔄11/30 Naoto「既存のメモを修正できる形に」：本の赤ペンのメモを直したものもここ（null＝まだ直していない→赤ペンのまま・''＝消した）
+  function bookNote(no) { var n = data.bookNote[no]; return n ? n.t : null; }
+  function setBookNote(no, t) { data.bookNote[no] = { t: String(t || '').trim(), d: stamp() }; save(); }
   // タイムアタックの自己ベスト（小さいほど良い）。更新したら true
   function best(key) { return data.best[key] || null; }
   function setBest(key, v) {

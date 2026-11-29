@@ -194,11 +194,11 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .book-memo .be-t, .book-note .be-t { display: inline-flex; gap: 1px; vertical-align: middle; margin: 0 2px; }
 .book-memo .be-t .tile, .book-note .be-t .tile { --tw: 19px; --th: 25px; }
 .book-note { background: #f3f7f1; border: 1px solid #c7dcc0; border-radius: 8px; padding: 8px 10px; font-size: 14px; margin: 8px 0; line-height: 1.9; }
-.book-note .bn-h { display: flex; justify-content: space-between; align-items: center; line-height: 1.4; margin-bottom: 2px; }
-.book-note textarea { width: 100%; box-sizing: border-box; margin: 6px 0 2px; font-size: 16px; line-height: 1.5; padding: 8px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
-.book-note .bn-btns { display: flex; gap: 8px; }
-.book-note .bn-btns button { flex: 1; padding: 9px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-size: 15px; }
-.book-note .bn-btns button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.book-memo .bn-h { display: flex; justify-content: space-between; align-items: center; line-height: 1.4; margin-bottom: 2px; }
+.book-memo textarea { width: 100%; box-sizing: border-box; margin: 6px 0 2px; font-size: 16px; line-height: 1.5; padding: 8px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.book-memo .bn-btns { display: flex; gap: 8px; }
+.book-memo .bn-btns button { flex: 1; padding: 9px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-size: 15px; }
+.book-memo .bn-btns button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .book-note-add { display: block; width: 100%; margin: 8px 0; padding: 10px; border: 1px dashed #9cbf92; border-radius: 8px; background: #fafdf9; color: #3d6b33; font-size: 14px; }
 .book-exp .be-h { font-weight: bold; font-size: 13px; color: #2c5d80; line-height: 1.4; margin-bottom: 4px; }
 .book-exp .be-t { display: inline-flex; gap: 1px; vertical-align: middle; margin: 0 2px; }
