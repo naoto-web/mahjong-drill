@@ -8,7 +8,7 @@ var Book = (function () {
   var probs = null, fetched = false, loading = false, err = '';
   var sel = 'auto', q = null, hand = [], pick = null, done = false, judgedAt = 0;
 
-  function parse(s) { // "06778p1122345s77z" → [{t, red}]（並んでいる順）
+  function parse(s) { // "123m406p" → [{t, red}]（並んでいる順・0＝赤5）
     var out = [], buf = [];
     s.split('').forEach(function (ch) {
       if (/\d/.test(ch)) buf.push(ch);
