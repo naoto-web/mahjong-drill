@@ -103,6 +103,16 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .qa-row { display: flex; align-items: center; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
 .qa-row label { width: 3em; font-size: 14px; color: var(--sub); }
 .qa-row.center { justify-content: center; }
+/* 翻・符のタップ選択（11/29） */
+.pick-row { align-items: flex-start; flex-wrap: nowrap; }
+.pick-row label { padding-top: 8px; flex: none; }
+.pick-grid { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+#pickH { grid-template-columns: repeat(7, 1fr); }
+.pick-grid button { border: 1px solid #c9ced4; background: #fff; border-radius: 8px; padding: 8px 0; font-size: 15px; font-weight: 600; color: var(--text); }
+.pick-grid button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+#pickH button[data-h="13"] { grid-column: span 2; font-size: 13px; }
+.pick-grid.muted { opacity: .35; }
+.fu-note { margin: -2px 0 4px 3.4em; }
 .big-q { font-size: 24px; font-weight: 700; text-align: center; margin: 8px 0 12px; }
 
 /* 規定カード */

@@ -2,6 +2,8 @@
 var Tensu = (function () {
   var T = TensuCore;
   var cur = 'hand', cat = '', q = null, done = false;
+  var HANS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], FUS = [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110];
+  var selH = null, selF = null; // タップで選んだ翻・符（13＝役満）
   var CHIPS = [['', 'おまかせ'], ['yaku', '役づくり'], ['kan', '槓'], ['nakitsumo', '鳴きツモ'], ['chiitoi', '七対子'], ['oya', '親'], ['high', '70符以上']];
 
   function seatLine(x) { return '東場・' + T.SEATS[x.seat]; }
@@ -62,8 +64,13 @@ var Tensu = (function () {
     if (!q) q = T.make(UI.seed(), cat || undefined);
     var h = seg() + '<div class="chips">' + CHIPS.map(function (c) { return '<button data-c="' + c[0] + '"' + (c[0] === cat ? ' class="on"' : '') + '>' + c[1] + '</button>'; }).join('') + '</div>';
     h += '<div class="card"><div class="meta">' + seatLine(q) + '<span class="small">（リーチなし・ドラなし）</span></div>' + handHtml(q);
-    h += '<div class="qa-row"><label>翻</label>' + UI.input('th', { ph: '翻' }) + '<span class="unit">翻</span></div>';
-    h += '<div class="qa-row"><label>符</label>' + UI.input('tf', { ph: '符' }) + '<span class="unit">符</span></div>';
+    // 翻・符はタップで選ぶ（11/29 Naoto：打ち込みをやめる。点数だけは覚えるので打ち込み）
+    selH = null; selF = null;
+    h += '<div class="qa-row pick-row"><label>翻</label><div class="pick-grid" id="pickH">' + HANS.map(function (v) {
+      return '<button type="button" data-h="' + v + '">' + (v === 13 ? '役満' : v) + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="qa-row pick-row"><label>符</label><div class="pick-grid" id="pickF">' + FUS.map(function (v) {
+      return '<button type="button" data-f="' + v + '">' + v + '</button>'; }).join('') + '</div></div>';
+    h += '<p id="fuNote" class="small fu-note" hidden>満貫以上は符を問わない</p>';
     h += '<div class="qa-row"><label>点数</label>' + payInputs(q, 'tp') + '</div>';
     h += '<div id="tRes" class="res" hidden></div><div class="btns"><button id="tCheck" class="primary">答え合わせ</button><button id="tNext">次の問題</button></div></div>';
     root.innerHTML = h;
@@ -72,8 +79,8 @@ var Tensu = (function () {
     if (done) return;
     done = true;
     var big = q.han >= 5; // 満貫以上は符を問わない（点数は翻だけで決まる）
-    var okH = UI.same(UI.num(document.getElementById('th').value), q.han);
-    var okF = big || UI.same(UI.num(document.getElementById('tf').value), q.fu);
+    var okH = q.han >= 13 ? selH === 13 : selH === q.han;
+    var okF = big || selF === q.fu;
     var okP = payOk(q.pay, 'tp');
     Store.record('tensu', okH && okF && okP, q.cat);
     var r = document.getElementById('tRes');
@@ -114,6 +121,18 @@ var Tensu = (function () {
     if (s) { cur = s.dataset.t; q = null; tq = null; render(); return; }
     var c = e.target.closest('.chips button');
     if (c) { cat = c.dataset.c; q = null; render(); return; }
+    var ph = e.target.closest('#pickH button, #pickF button');
+    if (ph && !done) {
+      var isH = !!ph.dataset.h, v = +(ph.dataset.h || ph.dataset.f);
+      if (isH) selH = v; else selF = v;
+      ph.parentNode.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === ph); });
+      if (isH) { // 5翻以上＝満貫以上は符を問わない
+        var big = v >= 5;
+        document.getElementById('pickF').classList.toggle('muted', big);
+        document.getElementById('fuNote').hidden = !big;
+      }
+      return;
+    }
     if (e.target.id === 'tCheck') check();
     if (e.target.id === 'tNext') { q = null; render(); }
     if (e.target.id === 'bCheck') checkTable();
