@@ -1,6 +1,6 @@
 // tegaki.js — 手書き判定（11/29 試作）：カードの手書き欄に指で書く → 画像を Gemini に直接送って字を読ませ、正解と照らして○×
 // ・🔴弱点：よく知られた並びは正解に寄せて読むことがある（加横→加槓）＝「AIが読んだ字」を必ず見せて、最後の○×は本人が押す
-// ・対象は漢字・人名のカードだけ（穴埋めは答えが長いので今までどおり自己採点）
+// ・対象：🔄11/30〜 答えが長い文・式のカード以外は全部（漢字・人名・穴埋め・用語）。空欄①②…ごとに手書き欄
 // ・GAS を通さない＝OKL配信と分け合っている urlfetch の上限を使わない
 // ・API キーは公開リポジトリに置かない。スマホで1回入れて IndexedDB（mjdrill/kv の 'geminiKey'）に保存
 var Tegaki = (function () {
@@ -13,7 +13,7 @@ var Tegaki = (function () {
   // 別の書き方も正解にするカード（規定の表記）
   var ALT = { k01: ['石並'] };
   var KEY_NAME = 'geminiKey';
-  var key = null, strokes = [], cur = null, cv = null, ctx = null;
+  var key = null;
 
   function db() {
     return new Promise(function (ok, ng) {
@@ -44,38 +44,51 @@ var Tegaki = (function () {
   }
   loadKey().catch(function (e) { UI.toast('手書き判定のキーが読めません：' + e); });
 
-  function on(c) { return c.cat === 'kanji' || c.cat === 'jinmei'; }
+  // 🔄11/30 Naoto「規定問題を全部書き込み式に」：漢字・人名に加えて、穴埋め・用語も手書き。空欄（①②…）ごとに手書き欄を分ける
+  //  ・答えが長い文・式のカード（空欄1つの答えが15字以上）だけは今までどおり頭で答えて裏返す（スマホに長文は書けない・1字ずつの照合ができない）
+  //  ・最後の○×は今までどおり毎回本人が押す（Naoto：自分の書いた字がちゃんと読まれたか確かめたい）
+  var LONG = 14;
+  function blanks(c) { // [{ label:'①', a:'136' }, …]（空欄1つなら label は ''）
+    var parts = c.a.split(/(?=[①-⑩])/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (parts.length > 1 && parts.every(function (s) { return /^[①-⑩]/.test(s); })) return parts.map(function (s) { return { label: s[0], a: s.slice(1).trim() }; });
+    return [{ label: '', a: c.a }];
+  }
+  function on(c) { return blanks(c).every(function (b) { return [...b.a.replace(/（.*?）/g, '')].length <= LONG; }); }
 
-  function padHtml() {
-    return '<div class="tegaki"><canvas id="tgPad"></canvas>' +
-      '<div class="tg-btns"><button id="tgUndo" type="button">1画戻す</button><button id="tgClear" type="button">全部消す</button>' +
-      '<button id="tgJudge" type="button" class="primary">' + (key ? '✍️ 判定' : '🔑 キーを入れる') + '</button></div>' +
+  var pads = []; // [{ cv, ctx, strokes }]
+  function padHtml(c) {
+    var bs = blanks(c), multi = bs.length > 1;
+    return '<div class="tegaki' + (multi ? ' multi' : '') + '">' + bs.map(function (b, i) {
+      return '<div class="tg-pad">' + (multi ? '<span class="tg-lab">' + b.label + '</span>' : '') + '<canvas data-pad="' + i + '"></canvas>' +
+        '<button type="button" class="tg-undo" data-undo="' + i + '">1画戻す</button><button type="button" class="tg-clr" data-clr="' + i + '">消す</button></div>';
+    }).join('') +
+      '<div class="tg-btns"><button id="tgJudge" type="button" class="primary">' + (key ? '✍️ 判定' : '🔑 キーを入れる') + '</button></div>' +
       '<div id="tgRes" class="tg-res" hidden></div>' +
       (key ? '<button id="tgKey" type="button" class="tg-key">キーを入れ直す</button>' : '') + '</div>';
   }
 
   // 手書き欄を動かす（render のたびに呼ぶ）
   function mount() {
-    cv = document.getElementById('tgPad');
-    if (!cv) return;
-    strokes = []; cur = null;
-    var r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
-    cv.width = Math.round(w * r); cv.height = Math.round(h * r);
-    ctx = cv.getContext('2d');
-    ctx.setTransform(r, 0, 0, r, 0, 0);
-    redraw();
-    function pt(e) { var b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
-    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = [pt(e)]; strokes.push(cur); redraw(); });
-    cv.addEventListener('pointermove', function (e) { if (!cur) return; e.preventDefault(); cur.push(pt(e)); redraw(); });
-    function end() { cur = null; }
-    cv.addEventListener('pointerup', end);
-    cv.addEventListener('pointercancel', end);
+    pads = [];
+    document.querySelectorAll('.tegaki canvas[data-pad]').forEach(function (cv) {
+      var p = { cv: cv, strokes: [], cur: null };
+      var r = window.devicePixelRatio || 1;
+      cv.width = Math.round(cv.clientWidth * r); cv.height = Math.round(cv.clientHeight * r);
+      p.ctx = cv.getContext('2d'); p.ctx.setTransform(r, 0, 0, r, 0, 0);
+      pads.push(p); redraw(p);
+      function pt(e) { var b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+      cv.addEventListener('pointerdown', function (e) { e.preventDefault(); cv.setPointerCapture(e.pointerId); p.cur = [pt(e)]; p.strokes.push(p.cur); redraw(p); });
+      cv.addEventListener('pointermove', function (e) { if (!p.cur) return; e.preventDefault(); p.cur.push(pt(e)); redraw(p); });
+      function end() { p.cur = null; }
+      cv.addEventListener('pointerup', end);
+      cv.addEventListener('pointercancel', end);
+    });
   }
-  function redraw() {
-    var w = cv.clientWidth, h = cv.clientHeight;
+  function redraw(p) {
+    var cv = p.cv, ctx = p.ctx, w = cv.clientWidth, h = cv.clientHeight;
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(3, w / 110); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    strokes.forEach(function (s) {
+    ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(3, Math.min(w, h * 2.2) / 110); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    p.strokes.forEach(function (s) {
       ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]);
       if (s.length === 1) ctx.lineTo(s[0][0] + 0.1, s[0][1] + 0.1);
       for (var i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
@@ -83,33 +96,41 @@ var Tegaki = (function () {
     });
   }
   // 送る画像：横 800px までに縮めた PNG（白地に黒）
-  function image() {
-    var w = Math.min(800, cv.width), h = Math.round(cv.height * w / cv.width);
+  function image(p) {
+    var cv = p.cv, w = Math.min(800, cv.width), h = Math.round(cv.height * w / cv.width);
     var c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
     var x = c2.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(cv, 0, 0, w, h);
     return c2.toDataURL('image/png');
   }
 
   // AIへの頼みごと：正解は渡さない（渡すと正解に寄せて読む）
-  var PROMPT = [
-    '画像は、スマホの画面に指で書いた手書きの漢字です（麻雀の用語や人名）。',
-    '書かれている字を、見えたとおりに1字ずつ書き起こして read に入れてください。',
-    '・ありそうな言葉に直さない。たとえば点画やへん・つくりがちがえば、意味の通らない字の並びになっても、書かれた字のまま書く。',
-    '・形が崩れていても、どの字かが分かればその字にする。どうしても読めない字は「？」。',
-    '・改行や字の間のすき間は無視して、左上から順につなげる。ひらがな・カタカナ・記号もそのまま。'
-  ].join('\n');
+  function prompt(n) {
+    return [
+      '画像は' + (n > 1 ? n + '枚あり、どれも' : '') + '、スマホの画面に指で書いた手書きの字です（麻雀の用語・人名・競技規定の言葉や数字）。',
+      '書かれている字を、見えたとおりに1字ずつ書き起こして reads に入れてください（画像1枚につき1つ、画像の順番どおり）。',
+      '・ありそうな言葉に直さない。たとえば点画やへん・つくりがちがえば、意味の通らない字の並びになっても、書かれた字のまま書く。',
+      '・形が崩れていても、どの字かが分かればその字にする。どうしても読めない字は「？」。何も書いていない画像は空の文字。',
+      '・改行や字の間のすき間は無視して、左上から順につなげる。漢字・ひらがな・カタカナ・数字・記号（＋ − △ 〜 ・ など）もそのまま。数字は半角。'
+    ].join('\n');
+  }
 
   // 照らし合わせ：区切り（／・空白・改行）は無視。（ ）の中は別の書き方＝外だけ／中だけ／両方 のどれでも正解
   // 么と幺は形がほぼ同じでAIが見分けられない（11/29 么九牌→幺九牌と読んだ）ので同じ字あつかい
-  function norm(s) { return String(s).replace(/[\s／\/・、,，]/g, '').replace(/幺/g, '么'); }
-  function answers(c) {
-    var a = c.a, list = [];
+  // 数字・記号は全角半角をそろえる（AIは半角、規定の答えは全角のことがある）。マイナスと△はどちらも「減らす」の意味で同じあつかい
+  function norm(s) {
+    return String(s).replace(/[０-９Ａ-Ｚａ-ｚ]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); })
+      .replace(/[＋]/g, '+').replace(/[−ー－‐-]/g,function (ch, i, all) { return /\d/.test(all[i + 1] || '') ? '△' : ch; })
+      .replace(/[\s／\/・、,，]/g, '').replace(/幺/g, '么');
+  }
+  function answers(b, id) {
+    var a = b.a, list = [];
     var m = a.match(/^(.*)（(.*)）$/);
     if (m) list.push(m[1], m[2], m[1] + m[2]); else list.push(a);
-    return list.concat(ALT[c.id] || []).map(norm);
+    return list.concat((id && ALT[id]) || []).map(norm);
   }
-  function compare(c, read) {
-    var r = norm(read), cands = answers(c);
+  function compare(b, read, id) {
+    var r = norm(read), cands = answers(b, id);
+    if (!r) return { ok: false, comment: '何も書いていません' };
     if (cands.indexOf(r) >= 0) return { ok: true, comment: 'OK' };
     var best = cands[0];
     cands.forEach(function (x) { if (Math.abs([...x].length - [...r].length) < Math.abs([...best].length - [...r].length)) best = x; });
@@ -122,29 +143,33 @@ var Tegaki = (function () {
     return { ok: false, comment: '字数がちがいます（書いた字 ' + R.length + '字・正解 ' + A.length + '字）' };
   }
 
-  // 判定：Promise<{ ok, read, comment, img, sec }>
+  // 判定：Promise<{ ok, items:[{ label, a, read, ok, comment, img }], sec }>
   function judge(c) {
-    if (!strokes.length) return Promise.reject(new Error('まだ何も書いていません'));
-    return judgeImage(c, image());
+    if (!pads.some(function (p) { return p.strokes.length; })) return Promise.reject(new Error('まだ何も書いていません'));
+    return judgeImage(c, pads.map(function (p) { return p.strokes.length ? image(p) : null; }));
   }
-  // 画像（dataURL）を判定。検査（クロコが用意した画像で精度を見る）からも呼ぶ
+  // 画像（dataURL・空欄ごとの配列。何も書いていない欄は null）を判定。検査（クロコが用意した画像で精度を見る）からも呼ぶ
   // 混雑（503）・回数の上限（429）は2秒おいて1回だけやり直す
-  function judgeImage(c, img, model) {
-    return judgeOnce(c, img, model).catch(function (e) {
+  function judgeImage(c, imgs, model) {
+    if (typeof imgs === 'string') imgs = [imgs];
+    return judgeOnce(c, imgs, model).catch(function (e) {
       if (!e.retry) throw e;
-      return new Promise(function (ok) { setTimeout(ok, 2000); }).then(function () { return judgeOnce(c, img, model); });
+      return new Promise(function (ok) { setTimeout(ok, 2000); }).then(function () { return judgeOnce(c, imgs, model); });
     });
   }
-  function judgeOnce(c, img, model) {
+  function judgeOnce(c, imgs, model) {
     if (!key) return Promise.reject(new Error('キーが入っていません'));
-    var t0 = Date.now();
+    var t0 = Date.now(), bs = blanks(c), sent = [];
+    imgs.forEach(function (im, i) { if (im) sent.push(i); });
     model = model || MODEL;
+    var parts = [{ text: prompt(sent.length) }];
+    sent.forEach(function (i) { parts.push({ inline_data: { mime_type: 'image/png', data: imgs[i].split(',')[1] } }); });
     var body = {
-      contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: 'image/png', data: img.split(',')[1] } }] }],
+      contents: [{ parts: parts }],
       generationConfig: {
         temperature: 0,
         responseMimeType: 'application/json',
-        responseSchema: { type: 'OBJECT', properties: { read: { type: 'STRING' } }, required: ['read'] }
+        responseSchema: { type: 'OBJECT', properties: { reads: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['reads'] }
       }
     };
     // 20秒で打ち切る（電波が悪いと返事が来ないまま待ち続けるため）
@@ -166,17 +191,24 @@ var Tegaki = (function () {
         }
         var txt = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('');
         if (!txt) throw new Error('返事が空でした');
-        var read = String(JSON.parse(txt).read || ''), v = compare(c, read);
-        return { ok: v.ok, read: read, comment: v.comment, img: img, sec: (Date.now() - t0) / 1000 };
+        var reads = JSON.parse(txt).reads || [];
+        var items = bs.map(function (b, i) {
+          var k = sent.indexOf(i), read = k >= 0 ? String(reads[k] || '') : '';
+          var v = compare(b, read, bs.length === 1 ? c.id : null);
+          return { label: b.label, a: b.a, read: read, ok: v.ok, comment: v.comment, img: imgs[i] };
+        });
+        return { ok: items.every(function (x) { return x.ok; }), items: items, sec: (Date.now() - t0) / 1000 };
       });
     });
   }
 
+  // 結果：空欄ごとに「書いた字の画像・AIが読んだ字・ちがうところ」。最後の○×は本人（kitei.js の下のボタン）
   function resultHtml(r) {
-    return '<div class="tg-verdict ' + (r.ok ? 'ok' : 'ng') + '"><img src="' + r.img + '" alt="書いた字">' +
-      '<div><b>' + (r.ok ? '○ 書けています' : '× ちがいます') + '</b>' +
-      '<p>AIが読んだ字：' + UI.esc(r.read) + '</p>' + (r.ok ? '' : '<p>' + UI.esc(r.comment) + '</p>') +
-      '<small>' + r.sec.toFixed(1) + '秒・AIの読みちがいのこともあるので、最後は下の○×で記録</small></div></div>';
+    return r.items.map(function (x) {
+      return '<div class="tg-verdict ' + (x.ok ? 'ok' : 'ng') + '">' + (x.img ? '<img src="' + x.img + '" alt="書いた字">' : '<div class="tg-noimg">（書いていない）</div>') +
+        '<div><b>' + x.label + (x.ok ? '○ 書けています' : '× ちがいます') + '</b>' +
+        '<p>AIが読んだ字：' + UI.esc(x.read || '—') + '</p>' + (x.ok ? '' : '<p>' + UI.esc(x.comment) + '</p>') + '</div></div>';
+    }).join('') + '<p class="tg-note">' + r.sec.toFixed(1) + '秒・AIの読みちがいのこともあるので、自分の字と見比べて下の○×で記録</p>';
   }
 
   function askKey() {
@@ -193,9 +225,10 @@ var Tegaki = (function () {
   }
 
   document.addEventListener('click', function (e) {
-    if (e.target.id === 'tgUndo') { strokes.pop(); redraw(); }
-    if (e.target.id === 'tgClear') { strokes = []; redraw(); }
+    var u = e.target.closest('[data-undo]'), c = e.target.closest('[data-clr]');
+    if (u && pads[+u.dataset.undo]) { var p = pads[+u.dataset.undo]; p.strokes.pop(); redraw(p); }
+    if (c && pads[+c.dataset.clr]) { var q = pads[+c.dataset.clr]; q.strokes = []; redraw(q); }
   });
 
-  return { on: on, padHtml: padHtml, mount: mount, judge: judge, judgeImage: judgeImage, resultHtml: resultHtml, askKey: askKey, saveKey: saveKey, hasKey: function () { return !!key; }, _compare: compare };
+  return { on: on, blanks: blanks, padHtml: padHtml, mount: mount, judge: judge, judgeImage: judgeImage, resultHtml: resultHtml, askKey: askKey, saveKey: saveKey, hasKey: function () { return !!key; }, _compare: compare };
 })();

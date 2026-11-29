@@ -47,7 +47,7 @@ var Kitei = (function () {
     h += '<div class="progress-line">' + (pos + 1) + ' / ' + deck.length + '<span class="tag">' + catName + '</span></div>';
     h += '<div class="card flash' + (flipped ? ' flipped' : '') + '"><div class="fq">' + UI.esc(c.q).replace(/\n/g, '<br>') + '</div>';
     var pad = !flipped && Tegaki.on(c);
-    if (pad) h += Tegaki.padHtml();
+    if (pad) h += Tegaki.padHtml(c);
     if (flipped) {
       if (aiRes) h += Tegaki.resultHtml(aiRes);
       h += '<div class="fa">' + UI.esc(c.a) + '</div>' + (c.note ? '<p class="hint">' + UI.esc(c.note) + '</p>' : '');
