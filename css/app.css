@@ -188,6 +188,10 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .book-wall .wall { display: inline-flex; gap: 1px; padding: 2px; background: #e9ecef; border-radius: 4px; }
 .book-wall .tile { --tw: 17px; --th: 23px; }
 .book-after { font-size: 13px; color: var(--sub); margin: 8px 0 2px; }
+.book-exp { background: #f4f8fb; border: 1px solid #c9dbe8; border-radius: 8px; padding: 10px 12px; font-size: 14px; margin: 8px 0; line-height: 2; }
+.book-exp .be-h { font-weight: bold; font-size: 13px; color: #2c5d80; line-height: 1.4; margin-bottom: 4px; }
+.book-exp .be-t { display: inline-flex; gap: 1px; vertical-align: middle; margin: 0 2px; }
+.book-exp .be-t .tile { --tw: 19px; --th: 25px; }
 .book-memo { background: #fff8e1; border: 1px solid #f0d98a; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0; line-height: 1.6; }
 .nani-table td:first-child small.ans { color: var(--accent); }
 .nani-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }

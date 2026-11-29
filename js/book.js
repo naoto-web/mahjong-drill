@@ -109,6 +109,7 @@ var Book = (function () {
     var h = '<div class="book-after"><b>' + pad(q.no) + '</b>　' + (st ? 'このアプリで ' + st.n + '回中 ' + st.ok + '回正解' : '') + '</div>';
     h += '<div class="chin-judge ' + (ok ? 'ok' : pass ? 'pass' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : pass ? '⏭ パス' : '❌ 不正解') + '</div>' +
       '<div class="cj-sub">本の答え ' + tileName(a) + '切り' + (q.mine ? '　（本の1回目 ' + q.mine + (q.mine2 ? '・2回目 ' + q.mine2 : '') + '）' : '') + '</div></div>';
+    if (q.exp) h += '<div class="book-exp"><div class="be-h">📖 本の解説</div>' + expHtml(q.exp) + '</div>';
     if (q.memo) h += '<div class="book-memo">📝 <b>自分のメモ</b><br>' + UI.esc(q.memo) + '</div>';
     h += '<table class="nani-table"><tr><th>切る牌</th><th>受け入れ（本・' + q.sh + 'シャンテン）</th></tr>';
     var inList = false;
@@ -118,7 +119,13 @@ var Book = (function () {
       h += '<tr class="' + cls + '"><td>' + Tiles.one(t) + (t === pt ? '<small>←選んだ</small>' : '') + (t === a ? '<small class="ans">本の答え</small>' : '') + '</td><td><b>' + l[1] + '枚</b></td></tr>';
     });
     if (pt !== null && !inList) h += '<tr class="mine"><td>' + Tiles.one(pt) + '<small>←選んだ</small></td><td><small>本の一覧にない（受け入れが少ない）</small></td></tr>';
-    return h + '</table><p class="small">本の答えは受け入れ枚数だけでなく、打点・良形への変化も込みで決まっています。くわしい理由は本の解説で。</p>';
+    return h + '</table>' + (q.exp ? '' : '<p class="small">本の答えは受け入れ枚数だけでなく、打点・良形への変化も込みで決まっています。</p>');
+  }
+  // 本の解説（11/29 Naoto「めっちゃ大切な解説が載ってない」）：[5m]・[123p] は牌の絵、**太字**、\n は改行
+  function expHtml(s) {
+    return UI.esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[((?:\d+[mpsz])+)\]/g, function (m, code) {
+      return '<span class="be-t">' + parse(code).map(function (x) { return Tiles.one(x.t, { red: x.red }); }).join('') + '</span>';
+    }).replace(/\n/g, '<br>');
   }
 
   function check() {
