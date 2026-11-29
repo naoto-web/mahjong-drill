@@ -115,6 +115,24 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .fu-note { margin: -2px 0 4px 3.4em; }
 .big-q { font-size: 24px; font-weight: 700; text-align: center; margin: 8px 0 12px; }
 
+/* 清一色の待ち当て（chin.js） */
+.chin-hand { margin: 10px 0 14px; flex-wrap: nowrap; gap: 0; }
+.chin-hand .tile { --tw: min(25px, calc((100vw - 64px) / 13)); --th: calc(var(--tw) * 1.33); }
+.chin-pick { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-bottom: 8px; }
+.chin-pick button { border: 2px solid #d6dadf; background: #fff; border-radius: 8px; padding: 6px 0; display: flex; justify-content: center; }
+.chin-pick button .tile { --tw: 24px; --th: 32px; }
+.chin-pick button.on { border-color: var(--accent); background: var(--accent-soft); }
+.chin-pick button.hit, .lg.hit { border-color: var(--accent); background: #d9f0e4; }
+.chin-pick button.miss, .lg.miss { border-color: #e8a33a; background: #fff3c4; }
+.chin-pick button.extra, .lg.extra { border-color: var(--ng); background: #fdecec; }
+.chin-legend { display: flex; gap: 8px; }
+.lg { border: 2px solid; border-radius: 6px; padding: 0 6px; font-size: 12px; }
+.chin-way { border-top: 1px solid var(--line); padding: 8px 0; }
+.chin-way-h { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.chin-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+.chin-form .meld { display: inline-flex; }
+.chin-form .tile { --tw: 20px; --th: 27px; }
+.chin-form small { color: var(--sub); }
 /* 規定カード */
 .progress-line { font-size: 13px; color: var(--sub); margin-top: 6px; }
 .flash .fq { font-size: 18px; line-height: 1.7; min-height: 4em; }

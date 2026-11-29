@@ -4,6 +4,7 @@ var Home = (function () {
   var SECS = [
     { key: 'tensu', tab: 'tensu', icon: '🀄', name: '符と点数', sub: '麻雀問題① 問題2・3', unit: '題' },
     { key: 'table', tab: 'tensu', icon: '🔢', name: '点数表', sub: '70・90・110符と親', unit: '問' },
+    { key: 'chin', tab: 'chin', icon: '🎋', name: '清一色の待ち当て', sub: '13枚の待ちを全部', unit: '問' },
     { key: 'kitei', tab: 'kitei', icon: '📜', name: '規定・用語・漢字', sub: '麻雀問題② 問題1〜4', unit: '枚' }
   ];
   function rate(a) { return a[0] ? Math.round(a[1] / a[0] * 100) + '%' : '—'; }
@@ -11,6 +12,8 @@ var Home = (function () {
     var out = [];
     var t = Store.weak('tensu');
     Object.keys(t).forEach(function (k) { if (t[k][0] >= 3 && t[k][1] / t[k][0] < 0.7) out.push('符と点数：' + TensuCore.CAT_NAME[k] + '（' + rate(t[k]) + '）'); });
+    var ch = Store.weak('chin');
+    Object.keys(ch).forEach(function (k) { if (ch[k][0] >= 3 && ch[k][1] / ch[k][0] < 0.7) out.push('清一色：' + k + '待ち（' + rate(ch[k]) + '）'); });
     var w = Kitei.weakCount();
     if (w) out.push('規定カード：苦手 ' + w + '枚');
     return out;

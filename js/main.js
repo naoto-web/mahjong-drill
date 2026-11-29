@@ -1,7 +1,7 @@
 // main.js — タブ切り替え・インストールボタン・ホーム画面アプリ化
 var Main = (function () {
   // 条件計算タブは11/27に削除（紙で解いて写真をクロコへ＝印刷はホームから）
-  var TITLES = { home: '麻雀ドリル', tensu: '🀄 点数計算', kitei: '📜 競技規定・用語' };
+  var TITLES = { home: '麻雀ドリル', tensu: '🀄 点数計算', chin: '🎋 清一色の待ち当て', kitei: '📜 競技規定・用語' };
   var tab = 'home';
   function show(name) {
     tab = name;
@@ -12,6 +12,7 @@ var Main = (function () {
     if (name === 'home') Home.render();
     if (name === 'tensu') Tensu.render();
     if (name === 'kitei') Kitei.render();
+    if (name === 'chin') Chin.render();
   }
   document.querySelector('.tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-tab]');
