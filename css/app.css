@@ -140,6 +140,8 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .chin-judge { border-radius: 12px; padding: 12px 10px; margin: 6px 0 8px; text-align: center; color: #fff; animation: cjPop .25s ease-out; }
 .chin-judge.ok { background: #1e9e62; }
 .chin-judge.ng { background: #d64545; }
+.chin-judge.pass { background: #7a828c; }
+.chin-main { font-size: 17px; padding: 13px 0 !important; }
 .cj-big { font-size: 30px; font-weight: 800; letter-spacing: .05em; }
 .cj-sub { font-size: 15px; margin-top: 2px; opacity: .95; }
 @keyframes cjPop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }

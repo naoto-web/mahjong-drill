@@ -4,7 +4,7 @@
 var Chin = (function () {
   var C = ChinCore;
   var SIZES = [4, 7, 10, 13], PENALTY = 10;
-  var n = 13, mode = 'p', q = null, sel = {}, done = false;
+  var n = 13, mode = 'p', q = null, sel = {}, done = false, judgedAt = 0;
   var ta = null, timer = null; // タイムアタック：{ total, i, solve, t0, results:[{ok,sec}], state:'ready'|'run'|'end' }
 
   function tileOf(k) { return q.suit * 9 + k - 1; }
@@ -18,6 +18,11 @@ var Chin = (function () {
   function isOk() {
     var picked = Object.keys(sel).filter(function (k) { return sel[k]; }).map(Number);
     return picked.length === q.waits.length && q.waits.every(function (k) { return sel[k]; });
+  }
+  function anySel() { return Object.keys(sel).some(function (k) { return sel[k]; }); }
+  function mainLabel() {
+    if (done) return mode !== 'p' && ta.i + 1 >= ta.total ? '結果を見る' : '次へ ▶';
+    return anySel() ? '決定' : 'パス（答えを見る）';
   }
   function newQ() { q = C.make(Math.random, n); sel = {}; done = false; }
 
@@ -46,9 +51,13 @@ var Chin = (function () {
       h += '<button type="button" data-k="' + k + '" class="' + cls + '">' + Tiles.one(tileOf(k)) + '</button>';
     }
     h += '</div>';
-    if (done) h += resultHtml();
-    var last = mode !== 'p' && ta.i + 1 >= ta.total;
-    h += '<div class="btns"><button id="cCheck" class="primary"' + (done ? ' disabled' : '') + '>答え合わせ</button><button id="cNext"' + (done && mode !== 'p' ? ' class="primary"' : '') + '>' + (last && done ? '結果を見る' : '次の問題') + '</button></div></div>';
+    // 並び：牌のボタン →（結果の帯）→ ボタン1つ →（アガリの形）＝「次へ」が長い解説の下に隠れない
+    // ボタンは1つ：選んでいない＝パス／選んだ＝決定／答えのあと＝次へ（11/29 Naoto：2つ並ぶと紛らわしい）
+    var res = done ? resultHtml() : null;
+    if (res) h += res.judge;
+    h += '<div class="btns"><button id="cMain" class="primary chin-main">' + mainLabel() + '</button></div>';
+    if (res) h += res.exp;
+    h += '</div>';
     root.innerHTML = h;
     if (mode !== 'p' && !done) startTick();
   }
@@ -58,10 +67,12 @@ var Chin = (function () {
     var ok = isOk();
     var miss = q.waits.filter(function (k) { return !sel[k]; }), extra = picked.filter(function (k) { return q.waits.indexOf(k) < 0; });
     // 正解・不正解は大きな帯で（11/29 Naoto「もっと大きくわかりやすく」）
-    var h = '<div class="chin-judge ' + (ok ? 'ok' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : '❌ 不正解') + '</div>' +
-      '<div class="cj-sub">' + q.waits.length + '面待ち' + (ok ? '' : '　' + (miss.length ? '選びそこね ' + miss.length + '枚' : '') + (miss.length && extra.length ? '・' : '') + (extra.length ? '余計 ' + extra.length + '枚' : '')) +
+    var pass = !picked.length;
+    var h = '<div class="chin-judge ' + (ok ? 'ok' : pass ? 'pass' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : pass ? '⏭ パス' : '❌ 不正解') + '</div>' +
+      '<div class="cj-sub">' + q.waits.length + '面待ち' + (ok || pass ? '' : '　' + (miss.length ? '選びそこね ' + miss.length + '枚' : '') + (miss.length && extra.length ? '・' : '') + (extra.length ? '余計 ' + extra.length + '枚' : '')) +
       (mode !== 'p' && !ok ? '　+' + PENALTY + '秒' : '') + '</div></div>';
-    h += '<p class="small chin-legend"><span class="lg hit">当たり</span><span class="lg miss">選びそこね</span><span class="lg extra">余計</span></p>';
+    var judge = h;
+    h = '<p class="small chin-legend"><span class="lg hit">当たり</span><span class="lg miss">選びそこね</span><span class="lg extra">余計</span></p>';
     h += '<div class="exp">';
     C.explain(q).forEach(function (e) {
       h += '<div class="chin-way"><div class="chin-way-h">' + Tiles.one(tileOf(e.n), { cls: 'win-tile' }) + '<b>でアガリ</b></div>';
@@ -72,7 +83,7 @@ var Chin = (function () {
       if (e.forms.length > 3) h += '<p class="small">ほか ' + (e.forms.length - 3) + '通り</p>';
       h += '</div>';
     });
-    return h + '</div>';
+    return { judge: judge, exp: h + '</div>' };
   }
 
   // タイムアタック
@@ -102,8 +113,7 @@ var Chin = (function () {
 
   function check() {
     if (done) return;
-    if (!Object.keys(sel).some(function (k) { return sel[k]; })) { UI.toast('待ちの牌を選んでください'); return; }
-    var ok = isOk();
+    var ok = anySel() && isOk(); // 何も選ばずに押した＝パス（まちがい扱い）
     if (mode !== 'p') {
       var sec = (Date.now() - ta.t0) / 1000; stopTick();
       ta.solve += sec; ta.t0 = 0;
@@ -132,10 +142,14 @@ var Chin = (function () {
     var m = e.target.closest('[data-mode]');
     if (m) { mode = m.dataset.mode; q = null; ta = null; render(); return; }
     var p = e.target.closest('.chin-pick button');
-    if (p && !done) { var k = +p.dataset.k; sel[k] = !sel[k]; p.classList.toggle('on', sel[k]); return; }
+    if (p && !done) {
+      var k = +p.dataset.k; sel[k] = !sel[k]; p.classList.toggle('on', sel[k]);
+      document.getElementById('cMain').textContent = mainLabel();
+      return;
+    }
     if (e.target.id === 'taStart') startTA();
-    if (e.target.id === 'cCheck') check();
-    if (e.target.id === 'cNext') next();
+    // 同じ場所のボタンなので、連打で結果を見ずに次へ進まないよう決定の直後0.5秒は「次へ」を効かせない
+    if (e.target.id === 'cMain') { if (done) { if (Date.now() - judgedAt > 500) next(); } else { judgedAt = Date.now(); check(); } }
   });
   // 別のタブへ移ったら時計を止める（戻ったら render で再開）
   function leave() {
