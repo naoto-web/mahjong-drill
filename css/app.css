@@ -128,7 +128,19 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 /* 答える前は牌のボタンを下（親指の届く所）へ寄せる：カードを画面いっぱいに伸ばして、ボタン群を下端に */
 .card.chin-q { display: flex; flex-direction: column; min-height: calc(100dvh - 420px - env(safe-area-inset-bottom)); }
 .card.chin-q .chin-pick { margin-top: auto; padding-top: 14px; margin-bottom: 4px; }
-.chin-pick button.on { transform: translateY(-4px); }
+/* 浮かせる動きはやめる（連打で押す場所がずれる）・触れた瞬間に選ぶのでスクロールやダブルタップ拡大を止める */
+.chin-pick button, .chin-pick button.on { transform: none; box-shadow: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+/* タイムアタックの⭕／❌（0.6秒） */
+.chin-flash { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 30; width: 150px; height: 150px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 84px; pointer-events: none; animation: cfPop .6s ease-out forwards; }
+.chin-flash.ok { background: #1e9e62e6; }
+.chin-flash.ng { background: #d64545e6; }
+.chin-flash.pass { background: #7a828ce6; }
+/* アニメーションが遅れても見えるよう、最初から不透明（0.6秒で要素ごと消す） */
+@keyframes cfPop { 0% { transform: translate(-50%, -50%) scale(.85); } 25% { transform: translate(-50%, -50%) scale(1.06); } 100% { transform: translate(-50%, -50%) scale(1); } }
+.ta-review { text-align: left; }
+.tr-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; }
+.tr-row > span { width: 3.5em; color: var(--sub); }
+.tr-row .tile { --tw: 22px; --th: 29px; }
 /* 決定ボタン：タブのすぐ上に固定（解説をスクロールしても同じ場所） */
 /* 🔄11/29 Naoto「もう一段上に」：タブの上に約70pxの余白をあけて、親指を曲げずに届く高さへ */
 #chinBody { padding-bottom: 166px; }
