@@ -160,17 +160,15 @@ var Book = (function () {
   }
   // 本の解説（11/29）：1文ずつ改行して読みやすく（🔄11/30 Naoto「改行がなく読みづらい」）。「」（）の中の。では切らない
   function expHtml(s) {
-    var lines = [], cur = '', depth = 0;
+    var lines = [], cur = '', depth = 0, bold = false;
     for (var i = 0; i < s.length; i++) {
       var ch = s[i];
       if (ch === '\n') { if (cur.trim()) lines.push(cur.trim()); cur = ''; continue; }
+      if (s.slice(i, i + 2) === '**') { cur += '**'; i++; bold = !bold; continue; } // 太字の途中では切らない
       cur += ch;
       if ('「（'.indexOf(ch) >= 0) depth++;
       else if ('」）'.indexOf(ch) >= 0) depth = Math.max(0, depth - 1);
-      else if ('。？'.indexOf(ch) >= 0 && depth === 0) {
-        if (s.slice(i + 1, i + 3) === '**') { cur += '**'; i += 2; } // 「…正解**。」のような太字の閉じを同じ行に
-        lines.push(cur.trim()); cur = '';
-      }
+      else if ('。？'.indexOf(ch) >= 0 && depth === 0 && !bold) { lines.push(cur.trim()); cur = ''; }
     }
     if (cur.trim()) lines.push(cur.trim());
     return lines.map(function (l) { return '<p class="be-s">' + richText(l) + '</p>'; }).join('');
