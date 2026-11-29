@@ -27,18 +27,29 @@ var Store = (function () {
       rq.onerror = function () { ng(rq.error); };
     });
   }
+  // 11/29〜 シートへの自動保存（sync.js）：1問ごとの記録＝ev を Sync へ渡す／save のたびに Sync.changed（まるごとを送る合図）
+  var readyFns = [], isReady = false, lastEv = null;
+  function setReady() { isReady = true; readyFns.splice(0).forEach(function (f) { f(); }); }
   db().then(function (d) {
     var rq = d.transaction('kv').objectStore('kv').get('stats');
     rq.onsuccess = function () {
       if (rq.result) { data = rq.result; norm(); }
-      else save(); // 初回：localStorage にあった記録を IndexedDB へ移す
+      else save(true); // 初回：localStorage にあった記録を IndexedDB へ移す
       if (window.Home && !document.getElementById('view-home').hidden) Home.render();
+      setReady();
     };
-  }).catch(function () {});
+    rq.onerror = setReady;
+  }).catch(function (e) { UI.toast('成績が読めません：' + e); setReady(); });
 
-  function save() {
-    db().then(function (d) { d.transaction('kv', 'readwrite').objectStore('kv').put(JSON.parse(JSON.stringify(data)), 'stats'); }).catch(function () {});
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  function save(quiet) {
+    db().then(function (d) { d.transaction('kv', 'readwrite').objectStore('kv').put(JSON.parse(JSON.stringify(data)), 'stats'); })
+      .catch(function (e) { UI.toast('成績を保存できません：' + e); });
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} // 写しなので満杯でも構わない
+    if (!quiet && window.Sync) Sync.changed();
+  }
+  function stamp() {
+    var d = new Date();
+    return today() + ' ' + [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (x) { return String(x).padStart(2, '0'); }).join(':');
   }
   function today() {
     var d = new Date();
@@ -54,6 +65,8 @@ var Store = (function () {
       var b = w[kind] = w[kind] || [0, 0];
       b[0]++; if (ok) b[1]++;
     }
+    lastEv = { t: stamp(), s: sec, ok: !!ok, k: kind || '' }; // 清一色・何切る・規定は、このあと chinLog などが x（中身）や k を足す
+    if (window.Sync) Sync.event(lastEv);
     save();
   }
   function day(sec, date) { var d = data.days[date || today()]; return (d && d[sec]) || [0, 0]; }
@@ -68,6 +81,7 @@ var Store = (function () {
     if (ok) c.ok++; else c.ng++;
     c.last = ok ? 'ok' : 'ng';
     record('kitei', ok);
+    if (lastEv) lastEv.k = id;
   }
   function cardInfo(id) { return data.kitei[id] || null; }
   function isWeakCard(id) { var c = data.kitei[id]; return !!c && c.last === 'ng'; }
@@ -79,8 +93,10 @@ var Store = (function () {
     add(c.types, g.types); add(c.held, g.held);
     var wk = q.waits.length >= 4 ? '4面以上' : q.waits.length + '面', b = c.byW[wk] = c.byW[wk] || [0, 0];
     b[0]++; if (ok) b[1]++;
+    var mk = { d: today(), n: q.n, c: q.c.join(''), suit: q.suit, w: q.waits, p: picked, m: g.misses };
+    if (lastEv && lastEv.s === 'chin') lastEv.x = mk; // シートには正解した問題も残す（スマホにはまちがいだけ）
     if (!ok) {
-      c.mistakes.unshift({ d: today(), n: q.n, c: q.c.join(''), suit: q.suit, w: q.waits, p: picked, m: g.misses });
+      c.mistakes.unshift(mk);
       if (c.mistakes.length > 200) c.mistakes.length = 200;
     }
     save();
@@ -91,13 +107,15 @@ var Store = (function () {
     var nn = data.nani;
     Object.keys(g.roles).forEach(function (k) { var a = nn.roles[k] = nn.roles[k] || [0, 0]; a[0] += g.roles[k][0]; a[1] += g.roles[k][1]; });
     var b = nn.byS[q.sh] = nn.byS[q.sh] || [0, 0]; b[0]++; if (ok) b[1]++;
+    var role = picked === null ? null : g.pickedRole;
+    var hand = []; q.c.forEach(function (k, i) { for (var j = 0; j < k; j++) hand.push(i); });
+    var mk = { d: today(), sh: q.sh, hand: hand, best: q.best, p: picked, role: role, back: g.back, loss: g.loss };
+    if (lastEv && lastEv.s === 'nani') lastEv.x = mk;
     if (!ok) {
       nn.back[0]++; if (g.back) nn.back[1]++;
       if (g.loss) { nn.loss[0]++; nn.loss[1] += g.loss; }
-      var role = picked === null ? null : g.pickedRole;
       if (role) nn.picked[role] = (nn.picked[role] || 0) + 1;
-      var hand = []; q.c.forEach(function (k, i) { for (var j = 0; j < k; j++) hand.push(i); });
-      nn.mistakes.unshift({ d: today(), sh: q.sh, hand: hand, best: q.best, p: picked, role: role, back: g.back, loss: g.loss });
+      nn.mistakes.unshift(mk);
       if (nn.mistakes.length > 200) nn.mistakes.length = 200;
     }
     save();
@@ -110,5 +128,10 @@ var Store = (function () {
     if (b && b.v <= v.v) return false;
     data.best[key] = v; save(); return true;
   }
-  return { naniLog: naniLog, naniStats: naniStats, chinLog: chinLog, chinStats: chinStats, best: best, setBest: setBest, record: record, day: day, total: total, weak: weak, card: card, cardInfo: cardInfo, isWeakCard: isWeakCard, reset: reset, today: today };
+  // シートとのやりとり用（sync.js）
+  function dump() { return data; }
+  function replace(obj) { data = obj || {}; norm(); save(); }
+  function count(obj) { var n = 0, ds = (obj || data).days || {}; Object.keys(ds).forEach(function (k) { Object.keys(ds[k]).forEach(function (s) { n += ds[k][s][0] || 0; }); }); return n; }
+  function whenReady(f) { if (isReady) f(); else readyFns.push(f); }
+  return { dump: dump, replace: replace, count: count, whenReady: whenReady, naniLog: naniLog, naniStats: naniStats, chinLog: chinLog, chinStats: chinStats, best: best, setBest: setBest, record: record, day: day, total: total, weak: weak, card: card, cardInfo: cardInfo, isWeakCard: isWeakCard, reset: reset, today: today };
 })();

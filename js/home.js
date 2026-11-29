@@ -39,7 +39,8 @@ var Home = (function () {
     h += '</div>';
     var wl = weakList();
     h += '<h3>苦手（正答70%未満）</h3>' + (wl.length ? '<ul class="weak-list">' + wl.map(function (x) { return '<li>' + UI.esc(x) + '</li>'; }).join('') + '</ul>' : '<p class="small">まだありません（3問以上解くと出ます）</p>');
-    h += '<p class="foot">成績はこのスマホの中だけに保存。<button id="resetBtn" class="link">成績を消す</button></p>';
+    h += '<h3>💾 成績の保存</h3>' + Sync.statusHtml();
+    h += '<p class="foot"><button id="resetBtn" class="link">成績を消す</button></p>';
     document.getElementById('homeBody').innerHTML = h;
   }
   document.addEventListener('click', function (e) {
