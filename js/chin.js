@@ -57,8 +57,10 @@ var Chin = (function () {
     var picked = Object.keys(sel).filter(function (k) { return sel[k]; }).map(Number);
     var ok = isOk();
     var miss = q.waits.filter(function (k) { return !sel[k]; }), extra = picked.filter(function (k) { return q.waits.indexOf(k) < 0; });
-    var h = '<div class="verdict">' + (ok ? '○ 正解' : '× ' + (miss.length ? '選びそこね ' + miss.length + '枚' : '') + (miss.length && extra.length ? '・' : '') + (extra.length ? '余計 ' + extra.length + '枚' : '')) +
-      '<span class="tag">' + q.waits.length + '面待ち</span>' + (mode !== 'p' && !ok ? '<span class="tag ng-tag">+' + PENALTY + '秒</span>' : '') + '</div>';
+    // 正解・不正解は大きな帯で（11/29 Naoto「もっと大きくわかりやすく」）
+    var h = '<div class="chin-judge ' + (ok ? 'ok' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : '❌ 不正解') + '</div>' +
+      '<div class="cj-sub">' + q.waits.length + '面待ち' + (ok ? '' : '　' + (miss.length ? '選びそこね ' + miss.length + '枚' : '') + (miss.length && extra.length ? '・' : '') + (extra.length ? '余計 ' + extra.length + '枚' : '')) +
+      (mode !== 'p' && !ok ? '　+' + PENALTY + '秒' : '') + '</div></div>';
     h += '<p class="small chin-legend"><span class="lg hit">当たり</span><span class="lg miss">選びそこね</span><span class="lg extra">余計</span></p>';
     h += '<div class="exp">';
     C.explain(q).forEach(function (e) {
