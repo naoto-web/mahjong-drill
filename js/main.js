@@ -1,10 +1,11 @@
 // main.js — タブ切り替え・インストールボタン・ホーム画面アプリ化
 var Main = (function () {
   // 条件計算タブは11/27に削除（紙で解いて写真をクロコへ＝印刷はホームから）
-  var TITLES = { home: '麻雀ドリル', tensu: '🀄 点数計算', chin: '🎋 清一色', kitei: '📜 競技規定・用語' };
+  var TITLES = { home: '麻雀ドリル', tensu: '🀄 点数計算', chin: '🎋 清一色', nani: '✂️ 何切る', kitei: '📜 競技規定・用語' };
   var tab = 'home';
   function show(name) {
     if (tab === 'chin' && name !== 'chin' && window.Chin) Chin.leave(); // タイムアタックの時計を止める
+    if (tab === 'nani' && name !== 'nani' && window.Nani) Nani.leave();
     tab = name;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
     document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== 'view-' + name; });
@@ -14,6 +15,7 @@ var Main = (function () {
     if (name === 'tensu') Tensu.render();
     if (name === 'kitei') Kitei.render();
     if (name === 'chin') Chin.render();
+    if (name === 'nani') Nani.render();
   }
   document.querySelector('.tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-tab]');

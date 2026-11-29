@@ -13,6 +13,11 @@ var Store = (function () {
     // byW＝待ちの数ごと[解いた, 正解]／mistakes＝まちがえた問題まるごと（新しい順・200問まで）。正解した問題は回数だけ（11/29 Naoto）
     var c = data.chin = data.chin || {};
     c.types = c.types || {}; c.held = c.held || {}; c.byW = c.byW || {}; c.mistakes = c.mistakes || [];
+    // 何切るの苦手分析（11/29）：roles＝正解の牌の種類ごと[出た回数, 外した]／picked＝まちがえたときに切った牌の種類の回数
+    // back＝[まちがい, うち向聴戻し]／loss＝[受け入れ負けの回数, 損した枚数の合計]／byS＝向聴数ごと[解いた, 正解]／mistakes＝まるごと200問
+    // 🔜清一色・何切る・（将来の）雀魂の牌譜のまちがいは、どれも { d:日付, …問題, p:選んだもの } の形で mistakes に残す＝あとでまとめて分析できるように
+    var nn = data.nani = data.nani || {};
+    nn.roles = nn.roles || {}; nn.picked = nn.picked || {}; nn.back = nn.back || [0, 0]; nn.loss = nn.loss || [0, 0]; nn.byS = nn.byS || {}; nn.mistakes = nn.mistakes || [];
   }
   function db() {
     return new Promise(function (ok, ng) {
@@ -81,6 +86,23 @@ var Store = (function () {
     save();
   }
   function chinStats() { return data.chin; }
+  // 何切るの1問ぶん：g＝NaniCore.grade の結果、q＝問題、picked＝切った牌（null＝パス）
+  function naniLog(g, q, picked, ok) {
+    var nn = data.nani;
+    Object.keys(g.roles).forEach(function (k) { var a = nn.roles[k] = nn.roles[k] || [0, 0]; a[0] += g.roles[k][0]; a[1] += g.roles[k][1]; });
+    var b = nn.byS[q.sh] = nn.byS[q.sh] || [0, 0]; b[0]++; if (ok) b[1]++;
+    if (!ok) {
+      nn.back[0]++; if (g.back) nn.back[1]++;
+      if (g.loss) { nn.loss[0]++; nn.loss[1] += g.loss; }
+      var role = picked === null ? null : g.pickedRole;
+      if (role) nn.picked[role] = (nn.picked[role] || 0) + 1;
+      var hand = []; q.c.forEach(function (k, i) { for (var j = 0; j < k; j++) hand.push(i); });
+      nn.mistakes.unshift({ d: today(), sh: q.sh, hand: hand, best: q.best, p: picked, role: role, back: g.back, loss: g.loss });
+      if (nn.mistakes.length > 200) nn.mistakes.length = 200;
+    }
+    save();
+  }
+  function naniStats() { return data.nani; }
   // タイムアタックの自己ベスト（小さいほど良い）。更新したら true
   function best(key) { return data.best[key] || null; }
   function setBest(key, v) {
@@ -88,5 +110,5 @@ var Store = (function () {
     if (b && b.v <= v.v) return false;
     data.best[key] = v; save(); return true;
   }
-  return { chinLog: chinLog, chinStats: chinStats, best: best, setBest: setBest, record: record, day: day, total: total, weak: weak, card: card, cardInfo: cardInfo, isWeakCard: isWeakCard, reset: reset, today: today };
+  return { naniLog: naniLog, naniStats: naniStats, chinLog: chinLog, chinStats: chinStats, best: best, setBest: setBest, record: record, day: day, total: total, weak: weak, card: card, cardInfo: cardInfo, isWeakCard: isWeakCard, reset: reset, today: today };
 })();

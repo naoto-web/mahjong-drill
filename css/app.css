@@ -160,7 +160,30 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .tr-row .tile { --tw: 22px; --th: 29px; }
 /* 決定ボタン：タブのすぐ上に固定（解説をスクロールしても同じ場所） */
 /* 🔄11/29 Naoto「もう一段上に」：タブの上に約70pxの余白をあけて、親指を曲げずに届く高さへ */
-#chinBody { padding-bottom: 166px; }
+#chinBody, #naniBody { padding-bottom: 166px; }
+/* 何切る（nani.js）：14枚＝7枚×2段の大きなボタン */
+.nani-pick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px 5px; margin: 14px 0 8px; }
+.nani-pick button { position: relative; border: 2px solid #d6dadf; background: #fff; border-radius: 10px; padding: 6px 0; min-height: 62px; display: flex; justify-content: center; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.nani-pick button .tile { --tw: min(34px, calc((100vw - 110px) / 7)); --th: calc(var(--tw) * 1.33); }
+.nani-pick button.on { border: 3px solid var(--accent); background: #cdebdc; }
+.nani-pick button.on::after { content: '✂'; position: absolute; top: -9px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.nani-pick button.hit { border-color: var(--accent); background: #d9f0e4; }
+.nani-pick button.miss { border-color: #e8a33a; background: #fff3c4; }
+.nani-pick button.extra { border-color: var(--ng); background: #fdecec; }
+.card.chin-q .nani-pick { margin-top: auto; }
+.nani-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.nani-table th { text-align: left; color: var(--sub); font-weight: 400; border-bottom: 1px solid var(--line); padding: 4px; }
+.nani-table td { border-bottom: 1px solid var(--line); padding: 5px 4px; vertical-align: top; }
+.nani-table td:first-child { white-space: nowrap; }
+.nani-table th:nth-child(2), .nani-table td:nth-child(2) { white-space: nowrap; width: 4.5em; }
+.nani-table td.back { color: var(--ng); }
+.nani-table td.back small { display: block; font-size: 11px; }
+.nani-table td:first-child small { margin-left: 3px; color: var(--ng); font-size: 11px; }
+.nani-table tr.best td { background: #e8f5ef; }
+.nani-table tr.mine td { background: #fdecec; }
+.nani-table .tile { --tw: 22px; --th: 29px; }
+.uk-tiles { display: flex; flex-wrap: wrap; gap: 1px; margin-top: 3px; }
+.uk-tiles .tile { --tw: 16px; --th: 21px; }
 .chin-bar { position: fixed; left: 0; right: 0; bottom: calc(61px + env(safe-area-inset-bottom)); z-index: 4; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); padding: 10px 16px 80px; }
 .chin-bar .chin-main { width: 100%; border: 0; border-radius: 12px; min-height: 58px; font-size: 18px; font-weight: 700; background: var(--accent); color: #fff; touch-action: manipulation; }
 /* 選んだ牌：太い緑枠＋浮かせる＋右上に✓（11/29 Naoto「選択した牌が分かりづらい」） */
