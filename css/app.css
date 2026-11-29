@@ -121,13 +121,14 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .chin-hand { justify-content: center; }
 .chin-hand .tile { --tw: min(44px, calc((100vw - 66px) / var(--n, 13))); --th: calc(var(--tw) * 1.33); }
 /* 選ぶ牌：5個＋4個の2段で大きく（11/29 Naoto「小さくて誤タップしやすい・右手の親指で押す」） */
-.chin-pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 8px; margin: 18px 0 8px; }
-.chin-pick button { position: relative; border: 2px solid #d6dadf; background: #fff; border-radius: 12px; padding: 10px 0; min-height: 70px; display: flex; justify-content: center; align-items: center; transition: transform .08s; touch-action: manipulation; }
-.chin-pick button .tile { --tw: 36px; --th: 48px; }
-.chin-pick button:nth-child(6) { grid-column-start: 1; }
+/* 🔄11/29 縦3×横3（電卓のように 1-2-3／4-5-6／7-8-9）＝1-4-7・2-5-8・3-6-9 の筋が縦1列になって押しやすい（Naoto） */
+.chin-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 8px; }
+.chin-pick button { position: relative; border: 2px solid #d6dadf; background: #fff; border-radius: 12px; padding: 8px 0; min-height: 66px; display: flex; justify-content: center; align-items: center; transition: transform .08s; touch-action: manipulation; }
+.chin-pick button .tile { --tw: 38px; --th: 50px; }
 /* 答える前は牌のボタンを下（親指の届く所）へ寄せる：カードを画面いっぱいに伸ばして、ボタン群を下端に */
 .card.chin-q { display: flex; flex-direction: column; min-height: calc(100dvh - 350px - env(safe-area-inset-bottom)); }
-.card.chin-q .chin-pick { margin-top: auto; padding-top: 18px; margin-bottom: 4px; }
+.card.chin-q .chin-pick { margin-top: auto; padding-top: 14px; margin-bottom: 4px; }
+.chin-pick button.on { transform: translateY(-4px); }
 /* 決定ボタン：タブのすぐ上に固定（解説をスクロールしても同じ場所） */
 #chinBody { padding-bottom: 96px; }
 .chin-bar { position: fixed; left: 0; right: 0; bottom: calc(61px + env(safe-area-inset-bottom)); z-index: 4; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); padding: 10px 16px; }
