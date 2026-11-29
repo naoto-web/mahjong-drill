@@ -60,7 +60,7 @@ var Tegaki = (function () {
     var bs = blanks(c), multi = bs.length > 1;
     return '<div class="tegaki' + (multi ? ' multi' : '') + '">' + bs.map(function (b, i) {
       return '<div class="tg-pad">' + (multi ? '<span class="tg-lab">' + b.label + '</span>' : '') + '<canvas data-pad="' + i + '"></canvas>' +
-        '<button type="button" class="tg-undo" data-undo="' + i + '">1画戻す</button><button type="button" class="tg-clr" data-clr="' + i + '">消す</button></div>';
+        '<div class="tg-mini"><button type="button" data-undo="' + i + '">1画戻す</button><button type="button" data-clr="' + i + '">消す</button></div></div>';
     }).join('') +
       '<div class="tg-btns"><button id="tgJudge" type="button" class="primary">' + (key ? '✍️ 判定' : '🔑 キーを入れる') + '</button></div>' +
       '<div id="tgRes" class="tg-res" hidden></div>' +
