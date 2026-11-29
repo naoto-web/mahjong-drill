@@ -1,7 +1,7 @@
 // book.js — 📕ウザク本（11/29・何切るタブの中のモード）
 // ・🔴問題はこの公開リポジトリに置かない：成績シートの「ウザク本」タブ（クロコが書き起こして入れる）を、シートの合言葉で読む → スマホ（IndexedDB 'uzakuBook'）に写しておく＝電波がなくても解ける
 // ・正解＝本の答え（受け入れ最大とはかぎらない＝打点・良形も込み）。答えのあとに本の受け入れ一覧と、Naotoの赤ペンのメモ
-// ・出す順（おまかせ）：アプリでまだ解いていない問題のうち本の1回目が×だった問題 → まだ解いていない問題 → アプリで最後にまちがえた問題 → あとは最後に解いたのが古い順
+// ・出す順（おまかせ）：アプリでまだ解いていない問題のうち本の1回目が×だった問題 → まだ解いていない問題 → アプリで最後にまちがえた問題 → あとは最後に解いたのが古い順（同じ組の中はランダム）
 //   「まちがいだけ」：アプリで最後にまちがえた問題（まだ解いていなければ本の1回目が×の問題）
 // ・本の1回目の○×は「今の実力」には数えない（Naoto 11/29：昔の結果）＝順番を決めるのにだけ使う
 var Book = (function () {
@@ -46,10 +46,12 @@ var Book = (function () {
     if (sel === 'ng') list = list.filter(function (p) { var s = st[p.no]; return s ? s.last === 'ng' : p.mine === '×'; });
     if (!list.length) return null;
     function rank(p) { var s = st[p.no]; if (!s) return p.mine === '×' ? 0 : 1; return s.last === 'ng' ? 2 : 3; }
+    // 🔄11/29 Naoto「スタートがランダムになってない」：同じ組の中は番号順でなくランダム（番号順だと毎回Q00xから＝本の並びを覚えてしまう）
+    var rnd = {}; list.forEach(function (p) { rnd[p.no] = Math.random(); });
     list.sort(function (a, b) {
       var ra = rank(a), rb = rank(b); if (ra !== rb) return ra - rb;
       if (ra === 3) { var da = st[a.no].d || '', db = st[b.no].d || ''; if (da !== db) return da < db ? -1 : 1; }
-      return a.no - b.no;
+      return rnd[a.no] - rnd[b.no];
     });
     if (q && list.length > 1 && list[0].no === q.no) return list[1]; // 同じ問題が続かないように
     return list[0];
