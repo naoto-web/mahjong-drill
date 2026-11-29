@@ -110,6 +110,21 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .flash .fq { font-size: 18px; line-height: 1.7; min-height: 4em; }
 .flash .fa { font-size: 20px; font-weight: 700; color: var(--accent); margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
 
+/* 手書き判定（tegaki.js） */
+.tegaki { margin-top: 8px; }
+.tegaki canvas { display: block; width: 100%; height: 180px; border: 1px solid #c9ced4; border-radius: 10px; background: #fff; touch-action: none; }
+.tg-btns { display: flex; gap: 6px; margin-top: 6px; }
+.tg-btns button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 0; font-size: 14px; }
+.tg-btns button.primary { flex: 1.6; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.tg-btns button:disabled { opacity: .6; }
+.tg-res { margin-top: 6px; font-size: 13px; color: var(--ng); }
+.tg-key { border: 0; background: none; color: var(--sub); font-size: 12px; text-decoration: underline; padding: 6px 0 0; }
+.tg-verdict { display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; padding: 8px; margin-top: 10px; font-size: 14px; }
+.tg-verdict.ok { background: #e8f5ef; }
+.tg-verdict.ng { background: #fdecec; }
+.tg-verdict img { width: 42%; max-width: 180px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.tg-verdict p { margin: 3px 0; }
+.tg-verdict small { color: var(--sub); }
 .to-rule { display: block; margin-top: 10px; border: 0; background: none; color: var(--accent); font-size: 14px; padding: 4px 0; text-decoration: underline; }
 
 /* 規定を読む */
