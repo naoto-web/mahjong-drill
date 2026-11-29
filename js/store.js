@@ -20,6 +20,8 @@ var Store = (function () {
     nn.roles = nn.roles || {}; nn.picked = nn.picked || {}; nn.back = nn.back || [0, 0]; nn.loss = nn.loss || [0, 0]; nn.byS = nn.byS || {}; nn.mistakes = nn.mistakes || [];
     // ウザク本（11/29）：問題番号ごと { n:解いた回数, ok:正解回数, last:'ok'|'ng', d:最後に解いた日, p:最後に切った牌 }
     data.book = data.book || {};
+    // ウザク本の追加メモ（11/30 Naoto）：問題番号ごと { t:本文, d:書いた日時 }。成績と一緒にシートの「まるごと」にも入る（クロコはそこで読める）
+    data.bookNote = data.bookNote || {};
   }
   function db() {
     return new Promise(function (ok, ng) {
@@ -87,7 +89,7 @@ var Store = (function () {
   }
   function cardInfo(id) { return data.kitei[id] || null; }
   function isWeakCard(id) { var c = data.kitei[id]; return !!c && c.last === 'ng'; }
-  function reset() { data = { days: {}, kitei: {}, weak: {}, best: {} }; norm(); save(); } // ウザク本の問題（syncの写し）は消えない＝成績だけ
+  function reset() { var notes = data.bookNote; data = { days: {}, kitei: {}, weak: {}, best: {}, bookNote: notes }; norm(); save(); } // ウザク本の問題（syncの写し）と追加メモは消えない＝成績だけ
   // 清一色の1問ぶん：g＝ChinCore.grade の結果、q＝問題、picked＝選んだ牌、ok＝正解か
   function chinLog(g, q, picked, ok) {
     var c = data.chin;
@@ -132,6 +134,12 @@ var Store = (function () {
     save();
   }
   function bookStats() { return data.book; }
+  function bookNote(no) { var n = data.bookNote[no]; return n ? n.t : ''; }
+  function setBookNote(no, t) {
+    t = String(t || '').trim();
+    if (t) data.bookNote[no] = { t: t, d: stamp() }; else delete data.bookNote[no];
+    save();
+  }
   // タイムアタックの自己ベスト（小さいほど良い）。更新したら true
   function best(key) { return data.best[key] || null; }
   function setBest(key, v) {
@@ -144,5 +152,5 @@ var Store = (function () {
   function replace(obj) { data = obj || {}; norm(); save(); }
   function count(obj) { var n = 0, ds = (obj || data).days || {}; Object.keys(ds).forEach(function (k) { Object.keys(ds[k]).forEach(function (s) { n += ds[k][s][0] || 0; }); }); return n; }
   function whenReady(f) { if (isReady) f(); else readyFns.push(f); }
-  return { bookLog: bookLog, bookStats: bookStats, dump: dump, replace: replace, count: count, whenReady: whenReady, naniLog: naniLog, naniStats: naniStats, chinLog: chinLog, chinStats: chinStats, best: best, setBest: setBest, record: record, day: day, total: total, weak: weak, card: card, cardInfo: cardInfo, isWeakCard: isWeakCard, reset: reset, today: today };
+  return { bookLog: bookLog, bookStats: bookStats, bookNote: bookNote, setBookNote: setBookNote, dump: dump, replace: replace, count: count, whenReady: whenReady, naniLog: naniLog, naniStats: naniStats, chinLog: chinLog, chinStats: chinStats, best: best, setBest: setBest, record: record, day: day, total: total, weak: weak, card: card, cardInfo: cardInfo, isWeakCard: isWeakCard, reset: reset, today: today };
 })();

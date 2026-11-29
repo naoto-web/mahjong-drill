@@ -43,7 +43,7 @@ var Book = (function () {
     }).catch(function (e) { fetched = true; err = String(e.message || e); paint(); }) // 失敗しても次にアプリを開くまで取り直さない（描き直しのたびに通信しない）
       .then(function () { loading = false; });
   }
-  function paint() { if (Nani.isBook()) Nani.render(); }
+  function paint() { if (Nani.isBook() && !editing) Nani.render(); } // メモを書いている途中は描き直さない（書きかけが消える）
   // アプリを開きっぱなしでも、画面に戻ってきたとき（前回の取得から10分以上）にシートを読み直す＝クロコが足した問題・解説が届く
   var fetchedAt = 0;
   document.addEventListener('visibilitychange', function () {
@@ -120,7 +120,8 @@ var Book = (function () {
     h += '<div class="chin-judge ' + (ok ? 'ok' : pass ? 'pass' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : pass ? '⏭ パス' : '❌ 不正解') + '</div>' +
       '<div class="cj-sub">本の答え ' + tileName(a) + '切り' + (q.mine ? '　（本の1回目 ' + q.mine + (q.mine2 ? '・2回目 ' + q.mine2 : '') + '）' : '') + '</div></div>';
     if (q.exp) h += '<div class="book-exp"><div class="be-h">📖 本の解説</div>' + expHtml(q.exp) + '</div>';
-    if (q.memo) h += '<div class="book-memo">📝 <b>自分のメモ</b><br>' + UI.esc(q.memo) + '</div>';
+    if (q.memo) h += '<div class="book-memo">📝 <b>自分のメモ（本の赤ペン）</b><br>' + richText(q.memo) + '</div>';
+    h += noteHtml();
     h += '<table class="nani-table"><tr><th>切る牌</th><th>受け入れ（本・' + q.sh + 'シャンテン）</th></tr>';
     var inList = false;
     (q.list || []).forEach(function (l) {
@@ -131,11 +132,60 @@ var Book = (function () {
     if (pt !== null && !inList) h += '<tr class="mine"><td>' + Tiles.one(pt) + '<small>←選んだ</small></td><td><small>本の一覧にない（受け入れが少ない）</small></td></tr>';
     return h + '</table>' + (q.exp ? '' : '<p class="small">本の答えは受け入れ枚数だけでなく、打点・良形への変化も込みで決まっています。</p>');
   }
-  // 本の解説（11/29 Naoto「めっちゃ大切な解説が載ってない」）：[5m]・[123p] は牌の絵、**太字**、\n は改行
+  // 牌の入った文（本の解説・赤ペン・追加メモ）。牌の書き方：
+  //  ・[ ] の中＝牌（[5m] [123p] [四] [⑧] [中] [四五六] など・漢数字＝萬子、丸数字＝筒子、東南西北白發中）
+  //  ・かっこなしでも牌にする＝「数字＋m/p/s/z」（4m 8p 3s 0s＝赤5）と丸数字（⑧）。漢数字はかっこの中だけ（「一通」「一番」と区別できないため）
+  //  ・**太字**
+  var KAN = '一二三四五六七八九', MARU = '①②③④⑤⑥⑦⑧⑨', JI = '東南西北白發中';
+  function toCode(inner) { // かっこの中 → "4m8p7z"（牌でなければ null）
+    var out = '', s = inner.replace(/\s+/g, '').replace(/発/g, '發'), m;
+    while (s) {
+      if ((m = /^\d+[mpsz]/.exec(s))) { out += m[0]; s = s.slice(m[0].length); continue; }
+      var ch = s[0];
+      if (KAN.indexOf(ch) >= 0) out += (KAN.indexOf(ch) + 1) + 'm';
+      else if (MARU.indexOf(ch) >= 0) out += (MARU.indexOf(ch) + 1) + 'p';
+      else if (JI.indexOf(ch) >= 0) out += (JI.indexOf(ch) + 1) + 'z';
+      else return null;
+      s = s.slice(1);
+    }
+    return out || null;
+  }
+  function tilesHtml(code) { return '<span class="be-t">' + parse(code).map(function (x) { return Tiles.one(x.t, { red: x.red }); }).join('') + '</span>'; }
+  function richText(s) {
+    return UI.esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/\[([^\]\n]{1,30})\]/g, function (m, inner) { var c = toCode(inner); return c ? tilesHtml(c) : m; })
+      .replace(/(^|[^0-9A-Za-z])((?:\d+[mpsz])+)(?![0-9A-Za-z])/g, function (m, pre, code) { return pre + tilesHtml(code); })
+      .replace(/[①-⑨]+/g, function (m) { return tilesHtml(toCode(m)); })
+      .replace(/\n/g, '<br>');
+  }
+  // 本の解説（11/29）：1文ずつ改行して読みやすく（🔄11/30 Naoto「改行がなく読みづらい」）。「」（）の中の。では切らない
   function expHtml(s) {
-    return UI.esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[((?:\d+[mpsz])+)\]/g, function (m, code) {
-      return '<span class="be-t">' + parse(code).map(function (x) { return Tiles.one(x.t, { red: x.red }); }).join('') + '</span>';
-    }).replace(/\n/g, '<br>');
+    var lines = [], cur = '', depth = 0;
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (ch === '\n') { if (cur.trim()) lines.push(cur.trim()); cur = ''; continue; }
+      cur += ch;
+      if ('「（'.indexOf(ch) >= 0) depth++;
+      else if ('」）'.indexOf(ch) >= 0) depth = Math.max(0, depth - 1);
+      else if ('。？'.indexOf(ch) >= 0 && depth === 0) {
+        if (s.slice(i + 1, i + 3) === '**') { cur += '**'; i += 2; } // 「…正解**。」のような太字の閉じを同じ行に
+        lines.push(cur.trim()); cur = '';
+      }
+    }
+    if (cur.trim()) lines.push(cur.trim());
+    return lines.map(function (l) { return '<p class="be-s">' + richText(l) + '</p>'; }).join('');
+  }
+  // ✏️ 追加メモ（11/30 Naoto）：答えのあとに自分で書く。牌の書き方は richText と同じ
+  var editing = false;
+  function noteHtml() {
+    var t = Store.bookNote(q.no);
+    if (editing) {
+      return '<div class="book-note edit"><b>✏️ 追加メモ</b><textarea id="bNoteTx" rows="4" placeholder="例：4mより7pを残す。[中]のポンも考える">' + UI.esc(t) + '</textarea>' +
+        '<p class="small">牌の書き方：<b>4m 8p 3s 中</b>（数字＋m萬子・p筒子・s索子／0＝赤5）→ 牌の絵になります。①〜⑨もピンズの絵に。漢字は [四] [中] のようにかっこで。</p>' +
+        '<div class="bn-btns"><button data-note="save" class="primary">保存</button><button data-note="cancel">やめる</button></div></div>';
+    }
+    if (t) return '<div class="book-note"><div class="bn-h"><b>✏️ 追加メモ</b><button data-note="edit" class="link">直す</button></div>' + richText(t) + '</div>';
+    return '<button data-note="edit" class="book-note-add">✏️ 追加メモを書く</button>';
   }
 
   function check() {
@@ -165,9 +215,24 @@ var Book = (function () {
   document.addEventListener('click', function (e) {
     if (!Nani.isBook() || !e.target.closest('#naniBody')) return;
     var s = e.target.closest('[data-bsel]');
-    if (s) { sel = s.dataset.bsel; q = null; Nani.render(); return; }
+    if (s) { sel = s.dataset.bsel; q = null; editing = false; Nani.render(); return; }
+    var nb = e.target.closest('[data-note]');
+    if (nb && q) {
+      var act = nb.dataset.note;
+      if (act === 'save') Store.setBookNote(q.no, document.getElementById('bNoteTx').value);
+      editing = act === 'edit';
+      var y = window.scrollY; Nani.render(); window.scrollTo(0, y);
+      if (editing) { var tx = document.getElementById('bNoteTx'); tx.focus(); tx.setSelectionRange(tx.value.length, tx.value.length); }
+      if (act === 'save') UI.toast('メモを保存しました');
+      return;
+    }
     if (e.target.id === 'bMain') {
-      if (done) { if (Date.now() - judgedAt > 150) { newQ(); Nani.render(); window.scrollTo(0, 0); } }
+      if (done) {
+        if (Date.now() - judgedAt <= 150) return;
+        var tx = document.getElementById('bNoteTx');
+        if (editing && tx && tx.value.trim() !== Store.bookNote(q.no) && !confirm('書きかけのメモを保存せずに次へ進みますか？')) return;
+        editing = false; newQ(); Nani.render(); window.scrollTo(0, 0);
+      }
       else { judgedAt = Date.now(); check(); }
     }
   });

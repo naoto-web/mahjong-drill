@@ -188,7 +188,18 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .book-wall .wall { display: inline-flex; gap: 1px; padding: 2px; background: #e9ecef; border-radius: 4px; }
 .book-wall .tile { --tw: 17px; --th: 23px; }
 .book-after { font-size: 13px; color: var(--sub); margin: 8px 0 2px; }
-.book-exp { background: #f4f8fb; border: 1px solid #c9dbe8; border-radius: 8px; padding: 10px 12px; font-size: 14px; margin: 8px 0; line-height: 2; }
+.book-exp { background: #f4f8fb; border: 1px solid #c9dbe8; border-radius: 8px; padding: 10px 12px; font-size: 14px; margin: 8px 0; line-height: 1.9; }
+.book-exp .be-s { margin: 0 0 8px; }
+.book-exp .be-s:last-child { margin-bottom: 0; }
+.book-memo .be-t, .book-note .be-t { display: inline-flex; gap: 1px; vertical-align: middle; margin: 0 2px; }
+.book-memo .be-t .tile, .book-note .be-t .tile { --tw: 19px; --th: 25px; }
+.book-note { background: #f3f7f1; border: 1px solid #c7dcc0; border-radius: 8px; padding: 8px 10px; font-size: 14px; margin: 8px 0; line-height: 1.9; }
+.book-note .bn-h { display: flex; justify-content: space-between; align-items: center; line-height: 1.4; margin-bottom: 2px; }
+.book-note textarea { width: 100%; box-sizing: border-box; margin: 6px 0 2px; font-size: 16px; line-height: 1.5; padding: 8px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.book-note .bn-btns { display: flex; gap: 8px; }
+.book-note .bn-btns button { flex: 1; padding: 9px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-size: 15px; }
+.book-note .bn-btns button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.book-note-add { display: block; width: 100%; margin: 8px 0; padding: 10px; border: 1px dashed #9cbf92; border-radius: 8px; background: #fafdf9; color: #3d6b33; font-size: 14px; }
 .book-exp .be-h { font-weight: bold; font-size: 13px; color: #2c5d80; line-height: 1.4; margin-bottom: 4px; }
 .book-exp .be-t { display: inline-flex; gap: 1px; vertical-align: middle; margin: 0 2px; }
 .book-exp .be-t .tile { --tw: 19px; --th: 25px; }
