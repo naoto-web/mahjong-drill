@@ -92,6 +92,7 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .tile .tf { position: absolute; left: 50%; top: 50%; width: var(--tw); height: var(--th); transform: translate(-50%, -50%);
   background: #f5f0eb; border: 1px solid #c4b89c; border-radius: 3px; box-shadow: 0 2px 0 #b9a47a; overflow: hidden; box-sizing: border-box; }
 .tile .tf img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tile.red .tf::after { content: ''; position: absolute; top: 6%; right: 8%; width: 22%; height: 16%; border-radius: 50%; background: #e0242b; z-index: 1; }
 .tile.side { width: var(--th); height: var(--tw); }
 .tile.side .tf { transform: translate(-50%, -50%) rotate(90deg); }
 .hand-tiles .agari { display: inline-flex; flex-direction: column; align-items: center; margin-left: 4px; }
@@ -171,6 +172,13 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .nani-pick button.miss { border-color: #e8a33a; background: #fff3c4; }
 .nani-pick button.extra { border-color: var(--ng); background: #fdecec; }
 .card.chin-q .nani-pick { margin-top: auto; }
+.book-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; }
+.book-dora { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--sub); margin-left: auto; }
+.book-dora .tile { --tw: 20px; --th: 27px; }
+.nani-pick button.draw::before { content: 'ツモ'; position: absolute; bottom: -15px; left: 0; right: 0; font-size: 10px; color: var(--sub); text-align: center; }
+#bookBox .nani-pick { margin-bottom: 18px; }
+.book-memo { background: #fff8e1; border: 1px solid #f0d98a; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0; line-height: 1.6; }
+.nani-table td:first-child small.ans { color: var(--accent); }
 .nani-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
 .nani-table th { text-align: left; color: var(--sub); font-weight: 400; border-bottom: 1px solid var(--line); padding: 4px; }
 .nani-table td { border-bottom: 1px solid var(--line); padding: 5px 4px; vertical-align: top; }

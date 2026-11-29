@@ -18,6 +18,8 @@ var Store = (function () {
     // 🔜清一色・何切る・（将来の）雀魂の牌譜のまちがいは、どれも { d:日付, …問題, p:選んだもの } の形で mistakes に残す＝あとでまとめて分析できるように
     var nn = data.nani = data.nani || {};
     nn.roles = nn.roles || {}; nn.picked = nn.picked || {}; nn.back = nn.back || [0, 0]; nn.loss = nn.loss || [0, 0]; nn.byS = nn.byS || {}; nn.mistakes = nn.mistakes || [];
+    // ウザク本（11/29）：問題番号ごと { n:解いた回数, ok:正解回数, last:'ok'|'ng', d:最後に解いた日, p:最後に切った牌 }
+    data.book = data.book || {};
   }
   function db() {
     return new Promise(function (ok, ng) {
@@ -85,7 +87,7 @@ var Store = (function () {
   }
   function cardInfo(id) { return data.kitei[id] || null; }
   function isWeakCard(id) { var c = data.kitei[id]; return !!c && c.last === 'ng'; }
-  function reset() { data = { days: {}, kitei: {}, weak: {}, best: {} }; norm(); save(); }
+  function reset() { data = { days: {}, kitei: {}, weak: {}, best: {} }; norm(); save(); } // ウザク本の問題（syncの写し）は消えない＝成績だけ
   // 清一色の1問ぶん：g＝ChinCore.grade の結果、q＝問題、picked＝選んだ牌、ok＝正解か
   function chinLog(g, q, picked, ok) {
     var c = data.chin;
@@ -121,6 +123,15 @@ var Store = (function () {
     save();
   }
   function naniStats() { return data.nani; }
+  // ウザク本の1問ぶん：no＝問題番号、picked＝切った牌（null＝パス）、ans＝本の正解
+  function bookLog(no, picked, ans, ok) {
+    record('uzaku', ok);
+    if (lastEv) { lastEv.k = 'Q' + String(no).padStart(3, '0'); lastEv.x = { no: no, p: picked, ans: ans }; }
+    var b = data.book[no] = data.book[no] || { n: 0, ok: 0 };
+    b.n++; if (ok) b.ok++; b.last = ok ? 'ok' : 'ng'; b.d = today(); b.p = picked;
+    save();
+  }
+  function bookStats() { return data.book; }
   // タイムアタックの自己ベスト（小さいほど良い）。更新したら true
   function best(key) { return data.best[key] || null; }
   function setBest(key, v) {
@@ -133,5 +144,5 @@ var Store = (function () {
   function replace(obj) { data = obj || {}; norm(); save(); }
   function count(obj) { var n = 0, ds = (obj || data).days || {}; Object.keys(ds).forEach(function (k) { Object.keys(ds[k]).forEach(function (s) { n += ds[k][s][0] || 0; }); }); return n; }
   function whenReady(f) { if (isReady) f(); else readyFns.push(f); }
-  return { dump: dump, replace: replace, count: count, whenReady: whenReady, naniLog: naniLog, naniStats: naniStats, chinLog: chinLog, chinStats: chinStats, best: best, setBest: setBest, record: record, day: day, total: total, weak: weak, card: card, cardInfo: cardInfo, isWeakCard: isWeakCard, reset: reset, today: today };
+  return { bookLog: bookLog, bookStats: bookStats, dump: dump, replace: replace, count: count, whenReady: whenReady, naniLog: naniLog, naniStats: naniStats, chinLog: chinLog, chinStats: chinStats, best: best, setBest: setBest, record: record, day: day, total: total, weak: weak, card: card, cardInfo: cardInfo, isWeakCard: isWeakCard, reset: reset, today: today };
 })();

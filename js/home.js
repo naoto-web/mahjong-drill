@@ -6,6 +6,7 @@ var Home = (function () {
     { key: 'table', tab: 'tensu', icon: '🔢', name: '点数表', sub: '70・90・110符と親', unit: '問' },
     { key: 'chin', tab: 'chin', icon: '🎋', name: '清一色の待ち当て', sub: '13枚の待ちを全部', unit: '問' },
     { key: 'nani', tab: 'nani', icon: '✂️', name: '何切る（牌効率）', sub: '受け入れ最大の打牌', unit: '問' },
+    { key: 'uzaku', tab: 'nani', book: true, icon: '📕', name: 'ウザク本', sub: '本の何切る（自分専用）', unit: '問' },
     { key: 'kitei', tab: 'kitei', icon: '📜', name: '規定・用語・漢字', sub: '麻雀問題② 問題1〜4', unit: '枚' }
   ];
   function rate(a) { return a[0] ? Math.round(a[1] / a[0] * 100) + '%' : '—'; }
@@ -33,7 +34,7 @@ var Home = (function () {
     h += '<h3>📱 スマホで解く</h3><div class="list">';
     SECS.forEach(function (s) {
       var td = Store.day(s.key), all = Store.total(s.key);
-      h += '<button class="sec" data-go="' + s.tab + '"><span class="ic">' + s.icon + '</span><span class="tx"><b>' + s.name + '</b><small>' + s.sub + '</small></span>' +
+      h += '<button class="sec" data-go="' + s.tab + '"' + (s.book ? ' data-book="1"' : '') + '><span class="ic">' + s.icon + '</span><span class="tx"><b>' + s.name + '</b><small>' + s.sub + '</small></span>' +
         '<span class="nums"><b>今日 ' + td[0] + s.unit + '</b><small>正答 ' + rate(td) + '・通算 ' + rate(all) + '</small></span></button>';
     });
     h += '</div>';
@@ -46,7 +47,7 @@ var Home = (function () {
   document.addEventListener('click', function (e) {
     if (!e.target.closest('#homeBody')) return;
     var g = e.target.closest('[data-go]');
-    if (g) { Main.show(g.dataset.go); return; }
+    if (g) { if (g.dataset.book) Nani.showBook(); Main.show(g.dataset.go); return; }
     var p = e.target.closest('[data-print]');
     if (p) {
       var k = p.dataset.print;

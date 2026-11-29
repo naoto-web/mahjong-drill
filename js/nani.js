@@ -16,9 +16,10 @@ var Nani = (function () {
   function newQ() { q = C.make(Math.random, sh); pick = null; done = false; }
   function shName(s) { return s === 0 ? 'テンパイ' : s + '向聴'; }
 
+  // 📕ウザク本（11/29）はモードの1つ＝中身は book.js。ウザク本のときは向聴数の選択は出さない
   function chipsHtml() {
-    var h = '<div class="chips">' + LEVELS.map(function (l) { return '<button data-sh="' + l[0] + '"' + (l[0] === sh ? ' class="on"' : '') + '>' + l[1] + '</button>'; }).join('') + '</div>';
-    h += '<div class="seg chin-mode">' + [['p', '練習'], ['5', '⏱ 5問'], ['10', '⏱ 10問'], ['a', '📊 分析']].map(function (m) {
+    var h = mode === 'b' ? '' : '<div class="chips">' + LEVELS.map(function (l) { return '<button data-sh="' + l[0] + '"' + (l[0] === sh ? ' class="on"' : '') + '>' + l[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="seg chin-mode">' + [['p', '練習'], ['5', '⏱ 5問'], ['10', '⏱ 10問'], ['b', '📕 本'], ['a', '📊 分析']].map(function (m) {
       return '<button data-mode="' + m[0] + '"' + (m[0] === mode ? ' class="on"' : '') + '>' + m[1] + '</button>'; }).join('') + '</div>';
     return h;
   }
@@ -27,7 +28,8 @@ var Nani = (function () {
     stopTick();
     var root = document.getElementById('naniBody');
     var h = chipsHtml();
-    if (mode === 'a') { root.innerHTML = h + analysisHtml(); return; }
+    if (mode === 'b') { Book.render(root, h); return; }
+    if (mode === 'a') { root.innerHTML = h + Book.analysisHtml() + analysisHtml(); return; }
     if (mode !== 'p' && (!ta || ta.state === 'ready')) { root.innerHTML = h + readyHtml(); return; }
     if (mode !== 'p' && ta.state === 'end') { root.innerHTML = h + endHtml(); return; }
     if (!q) newQ();
@@ -199,6 +201,7 @@ var Nani = (function () {
     if (s) { sh = +s.dataset.sh; q = null; ta = null; render(); return; }
     var m = e.target.closest('[data-mode]');
     if (m) { mode = m.dataset.mode; q = null; ta = null; render(); return; }
+    if (mode === 'b') return; // ウザク本の操作は book.js
     if (e.target.id === 'nStart') startTA();
     if (busy) return;
     if (e.target.id === 'nMain') { if (done) { if (Date.now() - judgedAt > 150) next(); } else { judgedAt = Date.now(); check(); } }
@@ -206,7 +209,7 @@ var Nani = (function () {
   // 牌は触れた瞬間に選ぶ（清一色と同じ）。1枚だけ選べる・同じ牌をもう一度で外す
   document.addEventListener('pointerdown', function (e) {
     var p = e.target.closest && e.target.closest('#naniBody .nani-pick button');
-    if (!p || done || busy) return;
+    if (!p || done || busy || mode === 'b') return;
     e.preventDefault();
     var t = +p.dataset.t;
     pick = pick === t ? null : t;
@@ -218,5 +221,7 @@ var Nani = (function () {
     if (ta && ta.t0) { ta.solve += (Date.now() - ta.t0) / 1000; ta.t0 = 0; }
     stopTick();
   }
-  return { render: render, leave: leave };
+  function isBook() { return mode === 'b'; }
+  function showBook() { mode = 'b'; q = null; ta = null; }
+  return { render: render, leave: leave, isBook: isBook, showBook: showBook };
 })();

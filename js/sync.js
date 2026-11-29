@@ -176,5 +176,8 @@ var Sync = (function () {
     });
   });
 
-  return { event: event, changed: changed, statusHtml: statusHtml, now: now };
+  // ほかの画面（ウザク本など）からシートを読む
+  function api(body) { return key ? call(body) : Promise.reject(new Error('シートの合言葉が未設定です（ホームの「💾 成績の保存」）')); }
+  function cache(name, v) { return v === undefined ? get(name) : put(name, v); }
+  return { event: event, changed: changed, statusHtml: statusHtml, now: now, api: api, cache: cache };
 })();

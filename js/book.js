@@ -1,0 +1,156 @@
+// book.js — 📕ウザク本（11/29・何切るタブの中のモード）
+// ・🔴問題はこの公開リポジトリに置かない：成績シートの「ウザク本」タブ（クロコが書き起こして入れる）を、シートの合言葉で読む → スマホ（IndexedDB 'uzakuBook'）に写しておく＝電波がなくても解ける
+// ・正解＝本の答え（受け入れ最大とはかぎらない＝打点・良形も込み）。答えのあとに本の受け入れ一覧と、Naotoの赤ペンのメモ
+// ・出す順（おまかせ）：アプリでまだ解いていない問題のうち本の1回目が×だった問題 → まだ解いていない問題 → アプリで最後にまちがえた問題 → あとは最後に解いたのが古い順
+//   「まちがいだけ」：アプリで最後にまちがえた問題（まだ解いていなければ本の1回目が×の問題）
+// ・本の1回目の○×は「今の実力」には数えない（Naoto 11/29：昔の結果）＝順番を決めるのにだけ使う
+var Book = (function () {
+  var probs = null, fetched = false, loading = false, err = '';
+  var sel = 'auto', q = null, hand = [], pick = null, done = false, judgedAt = 0;
+
+  function parse(s) { // "06778p1122345s77z" → [{t, red}]（並んでいる順）
+    var out = [], buf = [];
+    s.split('').forEach(function (ch) {
+      if (/\d/.test(ch)) buf.push(ch);
+      else { var base = { m: 0, p: 9, s: 18, z: 27 }[ch]; buf.forEach(function (d) { out.push({ t: base + (d === '0' ? 4 : +d - 1), red: d === '0' }); }); buf = []; }
+    });
+    return out;
+  }
+  function tileOf(s) { return parse(s)[0]; }
+  var NAMES = ['一萬', '二萬', '三萬', '四萬', '五萬', '六萬', '七萬', '八萬', '九萬'];
+  function tileName(t) { if (t < 9) return NAMES[t]; if (t < 18) return '①②③④⑤⑥⑦⑧⑨'[t - 9]; if (t < 27) return (t - 17) + '索'; return '東南西北白發中'[t - 27]; }
+  function pad(n) { return 'Q' + String(n).padStart(3, '0'); }
+
+  function load() {
+    if (loading) return;
+    loading = true;
+    var first = probs === null;
+    (probs === null ? Sync.cache('uzakuBook') : Promise.resolve(probs)).then(function (c) {
+      if (c && probs === null) { probs = c; paint(); }
+      if (fetched) return;
+      return Sync.api({ action: 'book' }).then(function (res) {
+        fetched = true; err = '';
+        var changed = !probs || probs.length !== res.rows.length || JSON.stringify(probs) !== JSON.stringify(res.rows);
+        probs = res.rows.sort(function (a, b) { return a.no - b.no; });
+        if (changed) { Sync.cache('uzakuBook', probs).catch(function (e) { UI.toast('ウザク本をスマホに保存できません：' + e); }); if (!q || first) paint(); }
+      });
+    }).catch(function (e) { fetched = true; err = String(e.message || e); paint(); }) // 失敗しても次にアプリを開くまで取り直さない（描き直しのたびに通信しない）
+      .then(function () { loading = false; });
+  }
+  function paint() { if (Nani.isBook()) Nani.render(); }
+
+  // 次の問題
+  function pickNext() {
+    var st = Store.bookStats(), list = probs.slice();
+    if (sel === 'ng') list = list.filter(function (p) { var s = st[p.no]; return s ? s.last === 'ng' : p.mine === '×'; });
+    if (!list.length) return null;
+    function rank(p) { var s = st[p.no]; if (!s) return p.mine === '×' ? 0 : 1; return s.last === 'ng' ? 2 : 3; }
+    list.sort(function (a, b) {
+      var ra = rank(a), rb = rank(b); if (ra !== rb) return ra - rb;
+      if (ra === 3) { var da = st[a.no].d || '', db = st[b.no].d || ''; if (da !== db) return da < db ? -1 : 1; }
+      return a.no - b.no;
+    });
+    if (q && list.length > 1 && list[0].no === q.no) return list[1]; // 同じ問題が続かないように
+    return list[0];
+  }
+  function newQ() {
+    q = pickNext(); pick = null; done = false;
+    if (!q) return;
+    var all = parse(q.hand), d = tileOf(q.draw), i;
+    all.sort(function (a, b) { return a.t - b.t || (a.red ? -1 : 1); });
+    for (i = all.length - 1; i >= 0; i--) if (all[i].t === d.t && all[i].red === d.red) break; // ツモった牌は右端に（本と同じ）
+    if (i >= 0) { all.splice(i, 1); all.push(d); }
+    hand = all;
+  }
+
+  function headHtml() {
+    return '<div class="chips">' + [['auto', 'おまかせ'], ['ng', 'まちがいだけ']].map(function (x) {
+      return '<button data-bsel="' + x[0] + '"' + (x[0] === sel ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>';
+  }
+  function render(root, top) {
+    if (probs === null) { root.innerHTML = top + headHtml() + '<div class="card"><p>' + (err ? '⚠️ ' + UI.esc(err) : '読み込み中…') + '</p></div>'; load(); return; }
+    load();
+    if (!probs.length) { root.innerHTML = top + headHtml() + '<div class="card"><p>まだ問題がありません。</p><p class="small">ウザク本の写真をクロコへ送ると、文字にしてここに入ります。</p></div>'; return; }
+    if (!q) newQ();
+    if (!q) { root.innerHTML = top + headHtml() + '<div class="card"><p>🎉 まちがえている問題はありません。</p><p class="small">「おまかせ」で続きを解けます。</p></div>'; return; }
+    var st = Store.bookStats()[q.no];
+    var h = top + headHtml() + '<div class="card book' + (done ? '' : ' chin-q') + '" id="bookBox">';
+    h += '<div class="book-meta"><b>' + pad(q.no) + '</b> ' + UI.esc(q.kyoku + ' ' + q.seat + ' ' + q.jun + '巡目') +
+      '<span class="book-dora">ドラ表示 ' + Tiles.one(tileOf(q.ind).t, { red: tileOf(q.ind).red }) + '</span></div>';
+    h += '<div class="small">' + (st ? 'このアプリで ' + st.n + '回中 ' + st.ok + '回正解（前回 ' + (st.last === 'ok' ? '○' : '×') + '）' : 'はじめて' + (q.mine === '×' ? '・本の1回目は×' : '')) + '</div>';
+    h += '<div class="nani-pick">';
+    hand.forEach(function (x, i) {
+      var cls = pick === i ? 'on' : '';
+      if (done) { var a = tileOf(q.ans).t; cls = x.t === a ? (pick !== null && hand[pick].t === a ? 'hit' : 'miss') : pick === i ? 'extra' : ''; }
+      h += '<button type="button" data-bi="' + i + '" class="' + cls + (i === hand.length - 1 ? ' draw' : '') + '">' + Tiles.one(x.t, { red: x.red }) + '</button>';
+    });
+    h += '</div>';
+    if (done) h += resultHtml();
+    h += '</div><div class="chin-bar"><button id="bMain" class="primary chin-main">' + mainLabel() + '</button></div>';
+    root.innerHTML = h;
+  }
+  function mainLabel() { return done ? '次へ ▶' : pick === null ? 'パス（答えを見る）' : 'これを切る'; }
+
+  function resultHtml() {
+    var a = tileOf(q.ans).t, pt = pick === null ? null : hand[pick].t, ok = pt === a, pass = pt === null;
+    var h = '<div class="chin-judge ' + (ok ? 'ok' : pass ? 'pass' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : pass ? '⏭ パス' : '❌ 不正解') + '</div>' +
+      '<div class="cj-sub">本の答え ' + tileName(a) + '切り' + (q.mine ? '　（本の1回目 ' + q.mine + (q.mine2 ? '・2回目 ' + q.mine2 : '') + '）' : '') + '</div></div>';
+    if (q.memo) h += '<div class="book-memo">📝 <b>自分のメモ</b><br>' + UI.esc(q.memo) + '</div>';
+    h += '<table class="nani-table"><tr><th>切る牌</th><th>受け入れ（本・' + q.sh + 'シャンテン）</th></tr>';
+    var inList = false;
+    (q.list || []).forEach(function (l) {
+      var t = tileOf(l[0]).t, cls = t === a ? 'best' : t === pt ? 'mine' : '';
+      if (t === pt) inList = true;
+      h += '<tr class="' + cls + '"><td>' + Tiles.one(t) + (t === pt ? '<small>←選んだ</small>' : '') + (t === a ? '<small class="ans">本の答え</small>' : '') + '</td><td><b>' + l[1] + '枚</b></td></tr>';
+    });
+    if (pt !== null && !inList) h += '<tr class="mine"><td>' + Tiles.one(pt) + '<small>←選んだ</small></td><td><small>本の一覧にない（受け入れが少ない）</small></td></tr>';
+    return h + '</table><p class="small">本の答えは受け入れ枚数だけでなく、打点・良形への変化も込みで決まっています。くわしい理由は本の解説で。</p>';
+  }
+
+  function check() {
+    if (done) return;
+    var a = tileOf(q.ans).t, pt = pick === null ? null : hand[pick].t;
+    Store.bookLog(q.no, pt, a, pt === a);
+    done = true; Nani.render();
+  }
+
+  // 📊 分析の欄（何切るの分析の上に出す）
+  function analysisHtml() {
+    if (!probs || !probs.length) return '';
+    var st = Store.bookStats(), seen = 0, n = 0, ok = 0, ngs = [], fixed = 0;
+    probs.forEach(function (p) {
+      var s = st[p.no]; if (!s) return;
+      seen++; n += s.n; ok += s.ok;
+      if (s.last === 'ng') ngs.push(p.no); else if (p.mine === '×') fixed++;
+    });
+    var h = '<div class="card an-card"><h3 class="an-h">📕 ウザク本</h3>';
+    if (!seen) return h + '<p class="small">まだ解いていません（' + probs.length + '問 入っています）</p></div>';
+    h += '<p>解いた問題 <b>' + seen + ' / ' + probs.length + '問</b>　正答率 <b>' + Math.round(ok / n * 100) + '%</b><small>（' + ok + '/' + n + '回）</small></p>';
+    h += '<p class="small">本の1回目で×だった問題のうち、アプリで正解できた：' + fixed + '問</p>';
+    h += ngs.length ? '<p class="an-msg">🔴 いま×の問題：' + ngs.map(pad).join('・') + '</p>' : '<p class="small">いま×の問題はありません</p>';
+    return h + '</div>';
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!Nani.isBook() || !e.target.closest('#naniBody')) return;
+    var s = e.target.closest('[data-bsel]');
+    if (s) { sel = s.dataset.bsel; q = null; Nani.render(); return; }
+    if (e.target.id === 'bMain') {
+      if (done) { if (Date.now() - judgedAt > 150) { newQ(); Nani.render(); window.scrollTo(0, 0); } }
+      else { judgedAt = Date.now(); check(); }
+    }
+  });
+  // 牌は触れた瞬間に選ぶ（何切ると同じ）
+  document.addEventListener('pointerdown', function (e) {
+    var p = e.target.closest && e.target.closest('#bookBox .nani-pick button');
+    if (!p || done) return;
+    e.preventDefault();
+    var i = +p.dataset.bi;
+    pick = pick === i ? null : i;
+    document.querySelectorAll('#bookBox .nani-pick button').forEach(function (b) { b.classList.toggle('on', +b.dataset.bi === pick); });
+    if (navigator.vibrate) navigator.vibrate(12);
+    document.getElementById('bMain').textContent = mainLabel();
+  });
+
+  return { render: render, analysisHtml: analysisHtml, _parse: parse };
+})();

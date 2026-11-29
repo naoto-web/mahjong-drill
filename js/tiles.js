@@ -11,13 +11,13 @@ var Tiles = (function () {
     if (t < 27) return 'Sou' + (t - 17);
     return JI[t - 27];
   }
-  // 1枚の牌。opt: { side: 横向き, back: 伏せ, cls: 追加クラス }
+  // 1枚の牌。opt: { side: 横向き, back: 伏せ, red: 赤5（右上に赤い点・11/29 ウザク本）, cls: 追加クラス }
   function one(t, opt) {
     opt = opt || {};
     var inner = opt.back
       ? '<img src="' + DIR + 'Back.svg" alt="">'
       : '<img src="' + DIR + 'Front.svg" alt=""><img src="' + DIR + file(t) + '.svg" alt="">';
-    return '<span class="tile' + (opt.side ? ' side' : '') + (opt.cls ? ' ' + opt.cls : '') + '"><span class="tf">' + inner + '</span></span>';
+    return '<span class="tile' + (opt.side ? ' side' : '') + (opt.red ? ' red' : '') + (opt.cls ? ' ' + opt.cls : '') + '"><span class="tf">' + inner + '</span></span>';
   }
   function row(ts, opt) { return ts.map(function (t) { return one(t, opt); }).join(''); }
 
