@@ -40,10 +40,10 @@ var Chin = (function () {
     if (mode !== 'p' && (!ta || ta.state === 'ready')) { root.innerHTML = h + readyHtml(); return; }
     if (mode !== 'p' && ta.state === 'end') { root.innerHTML = h + endHtml(); return; }
     if (!q) newQ();
-    h += '<div class="card">';
+    h += '<div class="card' + (done ? '' : ' chin-q') + '">';
     if (mode !== 'p') h += '<div class="ta-bar"><b>' + (ta.i + 1) + ' / ' + ta.total + '問</b><span id="taTime">' + fmtSec(elapsed()) + '</span></div>';
     h += '<div class="meta">待ちを全部選ぶ（' + n + '枚' + (n < 13 ? '・残りは鳴いた面子' : '・門前') + '）</div>';
-    h += '<div class="hand-tiles chin-hand">' + Tiles.row(handTiles()) + '</div>';
+    h += '<div class="hand-tiles chin-hand" style="--n:' + n + '">' + Tiles.row(handTiles()) + '</div>';
     h += '<div class="chin-pick">';
     for (var k = 1; k <= 9; k++) {
       var cls = sel[k] ? 'on' : '';
@@ -53,11 +53,10 @@ var Chin = (function () {
     h += '</div>';
     // 並び：牌のボタン →（結果の帯）→ ボタン1つ →（アガリの形）＝「次へ」が長い解説の下に隠れない
     // ボタンは1つ：選んでいない＝パス／選んだ＝決定／答えのあと＝次へ（11/29 Naoto：2つ並ぶと紛らわしい）
+    // 11/29 Naoto「右手の親指で押す前提」：決定ボタンは画面下（タブの上）に固定・牌のボタンとは離す
     var res = done ? resultHtml() : null;
-    if (res) h += res.judge;
-    h += '<div class="btns"><button id="cMain" class="primary chin-main">' + mainLabel() + '</button></div>';
-    if (res) h += res.exp;
-    h += '</div>';
+    if (res) h += res.judge + res.exp;
+    h += '</div><div class="chin-bar"><button id="cMain" class="primary chin-main">' + mainLabel() + '</button></div>';
     root.innerHTML = h;
     if (mode !== 'p' && !done) startTick();
   }
