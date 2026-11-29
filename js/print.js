@@ -44,11 +44,12 @@ var Print = (function () {
 
   function tensu(n) {
     n = n || 10;
-    var q = '<p class="p-lead">東場。リーチ・ドラなし。翻・符・点数を答える（満貫以上は符を問わない）。</p><ol class="p-tensu">', a = '<ol class="p-tensu">';
+    var q = '<p class="p-lead">東場。リーチなし・ドラなし。翻・符・点数を答える（満貫以上は符を問わない）。</p><ol class="p-tensu">', a = '<ol class="p-tensu">';
     for (var i = 0; i < n; i++) {
       var x = T.make(UI.seed() + i * 7919);
       if (!x) continue;
-      q += '<li><div>' + Tensu.seatLine(x) + '（リーチ・ドラなし）</div><div class="p-hand">' + Tensu.handHtml(x) + '</div><div class="p-fill">翻：＿＿＿　符：＿＿＿＿　点数：＿＿＿＿＿＿＿＿</div></li>';
+      // 状況と答えの欄を1行にまとめて、10題を1枚に収める（11/29）
+      q += '<li><div>' + Tensu.seatLine(x) + '<span class="p-fill">翻：＿＿＿　符：＿＿＿＿　点数：＿＿＿＿＿＿＿＿</span></div><div class="p-hand">' + Tensu.handHtml(x) + '</div></li>';
       a += '<li><b>' + (x.han >= 13 ? '役満' : x.han + '翻') + '　' + x.fu + '符　' + T.payText(x.pay) + '</b><span class="p-hint">役：' + x.yaku.map(function (y) { return y[0] + (y[1] >= 13 ? '' : y[1]); }).join('・') + '</span><span class="p-hint">' +
         x.items.map(function (it) { return it[0].replace(/（.*?）/g, '') + ' ' + it[1]; }).join('＋') + (x.chiitoi ? '' : '＝' + x.raw + '→' + x.fu + '符') + (x.note ? '／' + x.note : '') + '</span></li>';
     }
@@ -68,9 +69,11 @@ var Print = (function () {
   function kitei(cat) {
     var cards = KITEI.filter(function (c) { return !cat || c.cat === cat; });
     var name = KITEI_CATS.filter(function (x) { return x[0] === (cat || ''); })[0][1];
-    var q = '<ol class="p-kitei">', a = '<ol class="p-kitei">';
+    // 書く欄：漢字・人名は右に短い線（2段組み）、穴埋め・用語は下に1行（11/29）
+    var short = cat === 'kanji' || cat === 'jinmei';
+    var q = '<ol class="p-kitei' + (short ? ' p-short' : '') + '">', a = '<ol class="p-kitei">';
     cards.forEach(function (c) {
-      q += '<li>' + UI.esc(c.q).replace(/\n/g, '<br>') + '</li>';
+      q += '<li>' + UI.esc(c.q).replace(/\n/g, '<br>') + '<span class="p-write"></span></li>';
       a += '<li><b>' + UI.esc(c.a) + '</b>' + (c.note ? '<span class="p-hint">' + UI.esc(c.note) + '</span>' : '') + '</li>';
     });
     go('競技規定・用語：' + name + '（' + cards.length + '問）', q + '</ol>', a + '</ol>');

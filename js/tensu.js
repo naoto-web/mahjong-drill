@@ -61,7 +61,7 @@ var Tensu = (function () {
     if (cur === 'table') { renderTable(root); return; }
     if (!q) q = T.make(UI.seed(), cat || undefined);
     var h = seg() + '<div class="chips">' + CHIPS.map(function (c) { return '<button data-c="' + c[0] + '"' + (c[0] === cat ? ' class="on"' : '') + '>' + c[1] + '</button>'; }).join('') + '</div>';
-    h += '<div class="card"><div class="meta">' + seatLine(q) + '<span class="small">（リーチ・ドラなし）</span></div>' + handHtml(q);
+    h += '<div class="card"><div class="meta">' + seatLine(q) + '<span class="small">（リーチなし・ドラなし）</span></div>' + handHtml(q);
     h += '<div class="qa-row"><label>翻</label>' + UI.input('th', { ph: '翻' }) + '<span class="unit">翻</span></div>';
     h += '<div class="qa-row"><label>符</label>' + UI.input('tf', { ph: '符' }) + '<span class="unit">符</span></div>';
     h += '<div class="qa-row"><label>点数</label>' + payInputs(q, 'tp') + '</div>';
@@ -93,7 +93,7 @@ var Tensu = (function () {
     root.innerHTML = seg() + '<div class="card"><div class="big-q">' + tableLabel(tq) + '</div>' +
       '<div class="qa-row center">' + payInputs({ tsumo: tq.tsumo, seat: tq.oya ? 0 : 1, oya: tq.oya }, 'bp') + '</div>' +
       '<div id="bRes" class="res" hidden></div><div class="btns"><button id="bCheck" class="primary">答え合わせ</button><button id="bNext">次の問題</button></div>' +
-      '<p class="small">覚えどころ：70符は3つだけ（子ロン2翻4,500・親ロン1翻3,400・子ツモ1翻600/1,200）／90符＝40＋50符／110符＝50＋60符</p></div>';
+      '<p class="small">覚えどころ：70符は2翻まで（3翻で満貫）＝子ロン2,300・4,500／親ロン3,400・6,800／90符＝40＋50符／110符＝50＋60符</p></div>';
     var first = root.querySelector('input');
     if (first) first.focus();
   }

@@ -172,9 +172,13 @@ h3 { font-size: 15px; margin: 20px 0 6px; }
   .p-tensu li { margin-bottom: 9px; page-break-inside: avoid; }
   .p-hand .hand-tiles { margin: 3px 0; }
   .p-hand .tile { --tw: 22px; --th: 29px; }
-  .p-fill { font-size: 10pt; margin-top: 2px; }
+  .p-fill { font-size: 10pt; margin-left: 14px; }
   .p-kitei { padding-left: 28px; font-size: 10pt; }
   .p-kitei li { margin-bottom: 5px; page-break-inside: avoid; }
+  .p-write { display: block; height: 1.5em; border-bottom: 1px solid #999; margin-bottom: 4px; }
+  .p-kitei.p-short { columns: 2; column-gap: 24px; }
+  .p-kitei.p-short li { margin-bottom: 9px; }
+  .p-kitei.p-short .p-write { display: inline-block; width: 7em; height: auto; margin: 0 0 0 8px; vertical-align: bottom; }
   .sheet-table { font-size: 10pt; }
   .rank-table { font-size: 9.5pt; width: auto; }
 }
