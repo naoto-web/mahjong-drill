@@ -54,6 +54,8 @@ var Kitei = (function () {
       var no = KiteiRead.articleOfCard(c);
       if (no != null) h += '<button class="to-rule" data-no="' + no + '">📖 規定で見る（' + (no === 99 ? '付則' : '第' + no + '条') + '）</button>';
       h += '<div class="btns judge"><button id="kNg" class="ng">× まちがえた</button><button id="kOk" class="ok">○ 書けた</button></div>';
+      // 空欄が複数のカード（11/30 Naoto「片方だけ正解したら？」）：1つでもちがえば×＝全部書けるまで苦手に残って何度も出る
+      if (Tegaki.blanks(c).length > 1) h += '<p class="hint">空欄が1つでもちがえば「× まちがえた」（全部書けるまで、また出てきます）</p>';
     } else {
       h += '<div class="btns"><button id="kFlip"' + (pad ? '' : ' class="primary"') + '>答えを見る</button></div>';
     }
