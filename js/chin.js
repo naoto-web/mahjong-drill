@@ -168,8 +168,9 @@ var Chin = (function () {
     if (m) { mode = m.dataset.mode; q = null; ta = null; render(); return; }
     if (e.target.id === 'taStart') startTA();
     if (busy) return;
-    // 同じ場所のボタンなので、連打で結果を見ずに次へ進まないよう決定の直後0.5秒は「次へ」を効かせない
-    if (e.target.id === 'cMain') { if (done) { if (Date.now() - judgedAt > 500) next(); } else { judgedAt = Date.now(); check(); } }
+    // 決定の直後0.15秒だけ「次へ」を効かせない＝うっかり2度押し（ほぼ同時）だけ防ぐ
+    // 🔄11/29 Naoto：正解のアニメーションの途中でも次へを押したらすぐ進む（前は0.5秒止めていた）
+    if (e.target.id === 'cMain') { if (done) { if (Date.now() - judgedAt > 150) next(); } else { judgedAt = Date.now(); check(); } }
   });
   // 牌のボタンは「触れた瞬間」に選ぶ（11/29 Naoto「タップの精度が悪い」）
   // click は指が少しずれるとスクロール扱いで取り消される＝片手の親指だと取りこぼす。pointerdown ならずれても効く
