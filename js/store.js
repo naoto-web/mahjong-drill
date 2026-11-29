@@ -128,7 +128,9 @@ var Store = (function () {
   // ウザク本の1問ぶん：no＝問題番号、picked＝切った牌（null＝パス）、ans＝本の正解
   function bookLog(no, picked, ans, ok) {
     record('uzaku', ok);
-    if (lastEv) { lastEv.k = 'Q' + String(no).padStart(3, '0'); lastEv.x = { no: no, p: picked, ans: ans }; }
+    // 🔄11/30 シートで読めるように「1s」「8p」の書き方も足す（p・ans は牌の番号0〜33・パスは null）
+    function code(t) { return t === null ? 'パス' : (t % 9 + 1) + 'mpsz'[Math.floor(t / 9)]; }
+    if (lastEv) { lastEv.k = 'Q' + String(no).padStart(3, '0'); lastEv.x = { no: no, p: picked, ans: ans, pick: code(picked), book: code(ans) }; }
     var b = data.book[no] = data.book[no] || { n: 0, ok: 0 };
     b.n++; if (ok) b.ok++; b.last = ok ? 'ok' : 'ng'; b.d = today(); b.p = picked;
     save();
