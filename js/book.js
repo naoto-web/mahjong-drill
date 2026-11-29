@@ -19,6 +19,7 @@ var Book = (function () {
   function tileOf(s) { return parse(s)[0]; }
   var NAMES = ['一萬', '二萬', '三萬', '四萬', '五萬', '六萬', '七萬', '八萬', '九萬'];
   function tileName(t) { if (t < 9) return NAMES[t]; if (t < 18) return '①②③④⑤⑥⑦⑧⑨'[t - 9]; if (t < 27) return (t - 17) + '索'; return '東南西北白發中'[t - 27]; }
+  function key(x) { return x.t + (x.red ? 'r' : ''); }
   function pad(n) { return 'Q' + String(n).padStart(3, '0'); }
 
   function load() {
@@ -76,7 +77,7 @@ var Book = (function () {
     // 🔄11/29 Naoto：解く前は問題番号・前回の○×を見せない（答えを覚えてしまう）＝答えのあとに出す。手牌は上のほう・1列。ドラは王牌7枚（左から3枚目が表示牌）
     var ind = tileOf(q.ind), wall = '';
     for (var w = 0; w < 7; w++) wall += w === 2 ? Tiles.one(ind.t, { red: ind.red }) : Tiles.one(0, { back: true });
-    var h = top + headHtml() + '<div class="card nani-card book" id="bookBox">';
+    var h = top + headHtml() + '<div class="card nani-card book' + (done ? '' : ' mid-q') + '" id="bookBox">';
     h += '<div class="book-meta">' + UI.esc(q.kyoku + ' ' + q.seat + ' ' + q.jun + '巡目') +
       '<span class="book-wall">ドラ表示<span class="wall">' + wall + '</span></span></div>';
     h += '<div class="nani-pick">';
@@ -86,6 +87,14 @@ var Book = (function () {
       h += '<button type="button" data-bi="' + i + '" class="' + cls + (i === hand.length - 1 ? ' draw' : '') + '">' + Tiles.one(x.t, { red: x.red }) + '</button>';
     });
     h += '</div>';
+    // 選ぶボタン＝画面のまん中に大きく（何切ると同じ・同じ牌は1つ＝赤5は別）
+    if (!done) {
+      var seen = {}, ch = [];
+      hand.forEach(function (x, i) { var k = key(x); if (!(k in seen)) { seen[k] = i; ch.push(i); } });
+      ch.sort(function (a, b) { return hand[a].t - hand[b].t || (hand[a].red ? 1 : -1); });
+      h += '<div class="nani-choice" style="--c:' + Nani.choiceCols(ch.length) + '">' + ch.map(function (i) {
+        return '<button type="button" data-bi="' + i + '"' + (pick !== null && key(hand[pick]) === key(hand[i]) ? ' class="on"' : '') + '>' + Tiles.one(hand[i].t, { red: hand[i].red }) + '</button>'; }).join('') + '</div>';
+    }
     if (done) h += resultHtml();
     h += '</div><div class="chin-bar"><button id="bMain" class="primary chin-main">' + mainLabel() + '</button></div>';
     root.innerHTML = h;
@@ -145,12 +154,13 @@ var Book = (function () {
   });
   // 牌は触れた瞬間に選ぶ（何切ると同じ）
   document.addEventListener('pointerdown', function (e) {
-    var p = e.target.closest && e.target.closest('#bookBox .nani-pick button');
+    var p = e.target.closest && e.target.closest('#bookBox .nani-pick button, #bookBox .nani-choice button');
     if (!p || done) return;
     e.preventDefault();
     var i = +p.dataset.bi;
-    pick = pick === i ? null : i;
+    pick = pick !== null && key(hand[pick]) === key(hand[i]) ? null : i;
     document.querySelectorAll('#bookBox .nani-pick button').forEach(function (b) { b.classList.toggle('on', +b.dataset.bi === pick); });
+    document.querySelectorAll('#bookBox .nani-choice button').forEach(function (b) { b.classList.toggle('on', pick !== null && key(hand[+b.dataset.bi]) === key(hand[pick])); });
     if (navigator.vibrate) navigator.vibrate(12);
     document.getElementById('bMain').textContent = mainLabel();
   });

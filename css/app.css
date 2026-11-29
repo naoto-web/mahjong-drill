@@ -177,6 +177,13 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .nani-pick button.draw { margin-left: 6px; }
 .nani-pick button.draw::before { content: 'ツモ'; position: absolute; top: -12px; left: -4px; right: -4px; font-size: 9px; line-height: 1; color: var(--sub); text-align: center; }
 .nani-pick button.draw.on::before { display: none; }
+/* 選ぶボタン：手牌の下〜決定ボタンの上のまん中に大きく（🔄11/29 Naoto「選択肢は真ん中のエリアに押しやすいように」） */
+.card.mid-q { display: flex; flex-direction: column; min-height: calc(100dvh - 420px - env(safe-area-inset-bottom)); }
+.nani-choice { display: grid; grid-template-columns: repeat(var(--c, 6), 1fr); gap: 8px 6px; margin: auto 0; padding: 16px 2px 8px; }
+.nani-choice button { position: relative; border: 2px solid #d6dadf; background: #fff; border-radius: 10px; padding: 8px 0; min-height: 64px; display: flex; justify-content: center; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.nani-choice button .tile { --tw: min(38px, calc((100vw - 100px) / var(--c, 6))); --th: calc(var(--tw) * 1.33); }
+.nani-choice button.on { border: 3px solid var(--accent); background: #cdebdc; }
+.nani-choice button.on::after { content: '✂'; position: absolute; top: -9px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
 .book-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; }
 .book-wall { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sub); margin-left: auto; }
 .book-wall .wall { display: inline-flex; gap: 1px; padding: 2px; background: #e9ecef; border-radius: 4px; }

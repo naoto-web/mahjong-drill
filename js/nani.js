@@ -14,6 +14,7 @@ var Nani = (function () {
     return pick === null ? 'パス（答えを見る）' : 'これを切る';
   }
   function newQ() { q = C.make(Math.random, sh); pick = null; done = false; }
+  function choiceCols(n) { return n <= 8 ? 4 : n <= 12 ? 6 : 7; } // book.js も使う
   function shName(s) { return s === 0 ? 'テンパイ' : s + '向聴'; }
 
   // 📕ウザク本（11/29）はモードの1つ＝中身は book.js。ウザク本のときは向聴数の選択は出さない
@@ -33,7 +34,7 @@ var Nani = (function () {
     if (mode !== 'p' && (!ta || ta.state === 'ready')) { root.innerHTML = h + readyHtml(); return; }
     if (mode !== 'p' && ta.state === 'end') { root.innerHTML = h + endHtml(); return; }
     if (!q) newQ();
-    h += '<div class="card nani-card">';
+    h += '<div class="card nani-card' + (done ? '' : ' mid-q') + '">';
     if (mode !== 'p') h += '<div class="ta-bar"><b>' + (ta.i + 1) + ' / ' + ta.total + '問</b><span id="taTime">' + fmtSec(elapsed()) + '</span></div>';
     h += '<div class="meta">何を切る？（' + q.sh + '向聴・受け入れがいちばん多い牌）</div>';
     // 14枚＝横1列（🔄11/29 Naoto「一列に」・そのまま選ぶ牌）
@@ -44,6 +45,12 @@ var Nani = (function () {
       h += '<button type="button" data-t="' + t + '" data-i="' + i + '" class="' + cls + '">' + Tiles.one(t) + '</button>';
     });
     h += '</div>';
+    // 選ぶボタン＝手牌の下・画面のまん中に大きく（🔄11/29 Naoto「選択肢は真ん中のエリアに押しやすいように」）。同じ牌は1つにまとめる
+    if (!done) {
+      var uniq = C.list(q.c).filter(function (t, i, a) { return a.indexOf(t) === i; });
+      h += '<div class="nani-choice" style="--c:' + choiceCols(uniq.length) + '">' + uniq.map(function (t) {
+        return '<button type="button" data-t="' + t + '"' + (pick === t ? ' class="on"' : '') + '>' + Tiles.one(t) + '</button>'; }).join('') + '</div>';
+    }
     if (done) h += resultHtml();
     h += '</div><div class="chin-bar"><button id="nMain" class="primary chin-main">' + mainLabel() + '</button></div>';
     root.innerHTML = h;
@@ -208,12 +215,12 @@ var Nani = (function () {
   });
   // 牌は触れた瞬間に選ぶ（清一色と同じ）。1枚だけ選べる・同じ牌をもう一度で外す
   document.addEventListener('pointerdown', function (e) {
-    var p = e.target.closest && e.target.closest('#naniBody .nani-pick button');
+    var p = e.target.closest && e.target.closest('#naniBody .nani-pick button, #naniBody .nani-choice button');
     if (!p || done || busy || mode === 'b') return;
     e.preventDefault();
     var t = +p.dataset.t;
     pick = pick === t ? null : t;
-    document.querySelectorAll('#naniBody .nani-pick button').forEach(function (b) { b.classList.toggle('on', +b.dataset.t === pick); });
+    document.querySelectorAll('#naniBody .nani-pick button, #naniBody .nani-choice button').forEach(function (b) { b.classList.toggle('on', +b.dataset.t === pick); });
     if (navigator.vibrate) navigator.vibrate(12);
     document.getElementById('nMain').textContent = mainLabel();
   });
@@ -223,5 +230,5 @@ var Nani = (function () {
   }
   function isBook() { return mode === 'b'; }
   function showBook() { mode = 'b'; q = null; ta = null; }
-  return { render: render, leave: leave, isBook: isBook, showBook: showBook };
+  return { render: render, leave: leave, isBook: isBook, showBook: showBook, choiceCols: choiceCols };
 })();
