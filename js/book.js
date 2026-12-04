@@ -7,6 +7,11 @@
 var Book = (function () {
   var probs = null, fetched = false, loading = false, err = '';
   var sel = 'auto', q = null, hand = [], pick = null, done = false, judgedAt = 0;
+  // 🆕12/4 消した候補（Naoto：さすがにない打牌を自分で消す・次にその問題が出たときも消えたまま）
+  //  「🗑 候補を消す」を押してから選択肢をタップ＝消える。手牌の列では薄く・選べない。下の「消した候補」から戻せる
+  //  本の答えを消していたら、答えのあとに自動で戻して知らせる（消す前に止めると答えがばれる）
+  var hideMode = false, restored = false;
+  function hidden() { return q ? Store.bookHide(q.no) : []; }
 
   function parse(s) { // "123m406p" → [{t, red}]（並んでいる順・0＝赤5）
     var out = [], buf = [];
@@ -71,7 +76,7 @@ var Book = (function () {
   function lastNo() { try { return +localStorage.getItem('mjdrill_bookLast') || 0; } catch (e) { return 0; } }
   function setLastNo(n) { try { localStorage.setItem('mjdrill_bookLast', String(n)); } catch (e) {} } // 小さい印だけ＝保存できなくても困らない
   function newQ() {
-    q = pickNext(); pick = null; done = false;
+    q = pickNext(); pick = null; done = false; hideMode = false; restored = false;
     if (!q) return;
     setLastNo(q.no);
     var all = parse(q.hand), d = tileOf(q.draw), i;
@@ -97,9 +102,10 @@ var Book = (function () {
     var h = top + headHtml() + '<div class="card nani-card book' + (done ? '' : ' mid-q') + '" id="bookBox">';
     h += '<div class="book-meta">' + UI.esc(q.kyoku + ' ' + q.seat + ' ' + q.jun + '巡目') +
       '<span class="book-wall">ドラ表示<span class="wall">' + wall + '</span></span></div>';
+    var hid = hidden();
     h += '<div class="nani-pick">';
     hand.forEach(function (x, i) {
-      var cls = pick === i ? 'on' : '';
+      var cls = pick === i ? 'on' : hid.indexOf(key(x)) >= 0 ? 'gone' : '';
       if (done) { var a = tileOf(q.ans).t; cls = x.t === a ? (pick !== null && hand[pick].t === a ? 'hit' : 'miss') : pick === i ? 'extra' : ''; }
       h += '<button type="button" data-bi="' + i + '" class="' + cls + (i === hand.length - 1 ? ' draw' : '') + '">' + Tiles.one(x.t, { red: x.red }) + '</button>';
     });
@@ -107,16 +113,29 @@ var Book = (function () {
     // 選ぶボタン＝画面のまん中に大きく（何切ると同じ・同じ牌は1つ＝赤5は別）
     if (!done) {
       var seen = {}, ch = [];
-      hand.forEach(function (x, i) { var k = key(x); if (!(k in seen)) { seen[k] = i; ch.push(i); } });
+      hand.forEach(function (x, i) { var k = key(x); if (!(k in seen) && hid.indexOf(k) < 0) { seen[k] = i; ch.push(i); } });
       ch.sort(function (a, b) { return hand[a].t - hand[b].t || (hand[a].red ? 1 : -1); });
-      h += '<div class="nani-choice" style="--c:' + Nani.choiceCols(ch.length) + '">' + ch.map(function (i) {
+      h += '<div class="nani-choice' + (hideMode ? ' hiding' : '') + '" style="--c:' + Nani.choiceCols(ch.length) + '">' + ch.map(function (i) {
         return '<button type="button" data-bi="' + i + '"' + (pick !== null && key(hand[pick]) === key(hand[i]) ? ' class="on"' : '') + '>' + Tiles.one(hand[i].t, { red: hand[i].red }) + '</button>'; }).join('') + '</div>';
+      h += hideBarHtml(hid);
     }
     if (done) h += resultHtml();
     h += '</div><div class="chin-bar"><button id="bMain" class="primary chin-main">' + mainLabel() + '</button></div>';
     root.innerHTML = h;
   }
   function mainLabel() { return done ? '次へ ▶' : pick === null ? 'パス（答えを見る）' : 'これを切る'; }
+  function hideBarHtml(hid) {
+    var h = '<div class="book-hide">';
+    h += hideMode ? '<p class="bh-msg">消す牌をタップ <button data-hide="mode" class="primary">終わる</button></p>'
+      : '<button data-hide="mode" class="bh-btn">🗑 候補を消す</button>';
+    if (hid.length) {
+      h += '<span class="bh-list">消した候補 ' + hid.map(function (k) {
+        return '<button data-unhide="' + k + '" title="戻す">' + Tiles.one(parseInt(k, 10), { red: /r$/.test(k) }) + '</button>'; }).join('') +
+        ' <button data-hide="all" class="link">全部戻す</button></span>';
+    }
+    return h + '</div>';
+  }
+  function setHidden(list) { Store.setBookHide(q.no, list); }
 
   function resultHtml() {
     var a = tileOf(q.ans).t, pt = pick === null ? null : hand[pick].t, ok = pt === a, pass = pt === null;
@@ -125,6 +144,8 @@ var Book = (function () {
     h += '<div class="chin-judge ' + (ok ? 'ok' : pass ? 'pass' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : pass ? '⏭ パス' : '❌ 不正解') + '</div>' +
       '<div class="cj-sub">本の答え ' + tileName(a) + '切り' + (q.mine ? '　（本の1回目 ' + q.mine + (q.mine2 ? '・2回目 ' + q.mine2 : '') + '）' : '') + '</div></div>';
     if (q.exp) h += '<div class="book-exp"><div class="be-h">📖 本の解説</div>' + expHtml(q.exp) + '</div>';
+    if (restored) h += '<p class="book-restored">🗑 本の答え（' + tileName(a) + '）を候補から消していたので戻しました</p>';
+    else { var hid = hidden(); if (hid.length) h += '<p class="small">この問題で消している候補：' + hid.map(function (k) { return tileName(parseInt(k, 10)); }).join('・') + '（解くときの下の欄から戻せます）</p>'; }
     h += noteHtml();
     h += '<table class="nani-table"><tr><th>切る牌</th><th>受け入れ（本・' + q.sh + 'シャンテン）</th></tr>';
     var inList = false;
@@ -195,7 +216,10 @@ var Book = (function () {
     if (done) return;
     var a = tileOf(q.ans).t, pt = pick === null ? null : hand[pick].t;
     Store.bookLog(q.no, pt, a, pt === a);
-    done = true; Nani.render();
+    var hid = hidden(), left = hid.filter(function (k) { return parseInt(k, 10) !== a; });
+    restored = left.length !== hid.length;
+    if (restored) setHidden(left);
+    hideMode = false; done = true; Nani.render();
   }
 
   // 📊 分析の欄（何切るの分析の上に出す）
@@ -219,6 +243,14 @@ var Book = (function () {
     if (!Nani.isBook() || !e.target.closest('#naniBody')) return;
     var s = e.target.closest('[data-bsel]');
     if (s) { sel = s.dataset.bsel; q = null; editing = false; Nani.render(); return; }
+    var hb = e.target.closest('[data-hide]'), ub = e.target.closest('[data-unhide]');
+    if ((hb || ub) && q && !done) {
+      if (ub) setHidden(hidden().filter(function (k) { return k !== ub.dataset.unhide; }));
+      else if (hb.dataset.hide === 'all') setHidden([]);
+      else hideMode = !hideMode;
+      var y0 = window.scrollY; Nani.render(); window.scrollTo(0, y0);
+      return;
+    }
     var nb = e.target.closest('[data-note]');
     if (nb && q) {
       var act = nb.dataset.note;
@@ -245,6 +277,16 @@ var Book = (function () {
     if (!p || done) return;
     e.preventDefault();
     var i = +p.dataset.bi;
+    if (p.classList.contains('gone')) return; // 消した候補は手牌の列からも選べない
+    if (hideMode && p.closest('.nani-choice')) { // 消すモード：タップした牌を候補から消す
+      var k = key(hand[i]), hid = hidden();
+      if (hid.indexOf(k) < 0) hid.push(k);
+      setHidden(hid);
+      if (pick !== null && key(hand[pick]) === k) pick = null;
+      if (navigator.vibrate) navigator.vibrate(12);
+      var y0 = window.scrollY; Nani.render(); window.scrollTo(0, y0);
+      return;
+    }
     pick = pick !== null && key(hand[pick]) === key(hand[i]) ? null : i;
     document.querySelectorAll('#bookBox .nani-pick button').forEach(function (b) { b.classList.toggle('on', +b.dataset.bi === pick); });
     document.querySelectorAll('#bookBox .nani-choice button').forEach(function (b) { b.classList.toggle('on', pick !== null && key(hand[+b.dataset.bi]) === key(hand[pick])); });

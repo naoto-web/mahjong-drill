@@ -183,6 +183,18 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .nani-choice button .tile { --tw: min(38px, calc((100vw - 100px) / var(--c, 6))); --th: calc(var(--tw) * 1.33); }
 .nani-choice button.on { border: 3px solid var(--accent); background: #cdebdc; }
 .nani-choice button.on::after { content: '✂'; position: absolute; top: -9px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+/* 🆕12/4 消した候補（ウザク本）：消すモード中は選択肢に赤い✕・手牌の列の消した牌は薄く */
+.nani-choice.hiding button { border-color: #e8b4b4; background: #fff7f7; }
+.nani-choice.hiding button::after { content: '✕'; position: absolute; top: -9px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--ng); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.nani-pick button.gone { opacity: .3; }
+.book-hide { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; color: var(--sub); margin: 2px 0 4px; }
+.book-hide .bh-btn { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 4px 10px; font-size: 12px; color: var(--sub); }
+.book-hide .bh-msg { margin: 0; color: var(--ng); font-weight: bold; }
+.book-hide .bh-msg button { margin-left: 6px; padding: 4px 12px; border-radius: 14px; border: 0; background: var(--accent); color: #fff; font-size: 12px; }
+.book-hide .bh-list { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.book-hide .bh-list button[data-unhide] { border: 1px solid var(--line); background: #f3f3f3; border-radius: 4px; padding: 2px; opacity: .7; }
+.book-hide .bh-list .tile { --tw: 17px; --th: 23px; }
+.book-restored { font-size: 13px; color: #9a5b00; background: #fff6e5; border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
 .book-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; }
 .book-wall { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sub); margin-left: auto; }
 .book-wall .wall { display: inline-flex; gap: 1px; padding: 2px; background: #e9ecef; border-radius: 4px; }
