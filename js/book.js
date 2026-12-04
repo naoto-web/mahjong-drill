@@ -75,8 +75,15 @@ var Book = (function () {
   }
   function lastNo() { try { return +localStorage.getItem('mjdrill_bookLast') || 0; } catch (e) { return 0; } }
   function setLastNo(n) { try { localStorage.setItem('mjdrill_bookLast', String(n)); } catch (e) {} } // 小さい印だけ＝保存できなくても困らない
-  function newQ() {
-    q = pickNext(); pick = null; done = false; hideMode = false; restored = false;
+  // 🆕12/4 番号で選ぶ（Naoto：一覧から番号でも選びたい）：sel==='list'。一覧でタップした問題を出し、「次へ」は次の番号へ。最後の番号のあとは一覧に戻る
+  function nextInList() {
+    if (!q) return null;
+    var i = probs.map(function (p) { return p.no; }).indexOf(q.no);
+    return i >= 0 && i + 1 < probs.length ? probs[i + 1] : null;
+  }
+  function newQ() { setQ(sel === 'list' ? nextInList() : pickNext()); }
+  function setQ(p) {
+    q = p; pick = null; done = false; hideMode = false; restored = false;
     if (!q) return;
     setLastNo(q.no);
     var all = parse(q.hand), d = tileOf(q.draw), i;
@@ -87,20 +94,21 @@ var Book = (function () {
   }
 
   function headHtml() {
-    return '<div class="chips">' + [['auto', 'おまかせ'], ['ng', 'まちがいだけ']].map(function (x) {
+    return '<div class="chips">' + [['auto', 'おまかせ'], ['ng', 'まちがいだけ'], ['list', '番号で選ぶ']].map(function (x) {
       return '<button data-bsel="' + x[0] + '"' + (x[0] === sel ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>';
   }
   function render(root, top) {
     if (probs === null) { root.innerHTML = top + headHtml() + '<div class="card"><p>' + (err ? '⚠️ ' + UI.esc(err) : '読み込み中…') + '</p></div>'; load(); return; }
     load();
     if (!probs.length) { root.innerHTML = top + headHtml() + '<div class="card"><p>まだ問題がありません。</p><p class="small">ウザク本の写真をクロコへ送ると、文字にしてここに入ります。</p></div>'; return; }
+    if (sel === 'list' && !q) { root.innerHTML = top + headHtml() + listHtml(); return; }
     if (!q) newQ();
     if (!q) { root.innerHTML = top + headHtml() + '<div class="card"><p>🎉 まちがえている問題はありません。</p><p class="small">「おまかせ」で続きを解けます。</p></div>'; return; }
     // 🔄11/29 Naoto：解く前は問題番号・前回の○×を見せない（答えを覚えてしまう）＝答えのあとに出す。手牌は上のほう・1列。ドラは王牌7枚（左から3枚目が表示牌）
     var ind = tileOf(q.ind), wall = '';
     for (var w = 0; w < 7; w++) wall += w === 2 ? Tiles.one(ind.t, { red: ind.red }) : Tiles.one(0, { back: true });
     var h = top + headHtml() + '<div class="card nani-card book' + (done ? '' : ' mid-q') + '" id="bookBox">';
-    h += '<div class="book-meta">' + UI.esc(q.kyoku + ' ' + q.seat + ' ' + q.jun + '巡目') +
+    h += '<div class="book-meta">' + (sel === 'list' ? '<b>' + pad(q.no) + '</b> ' : '') + UI.esc(q.kyoku + ' ' + q.seat + ' ' + q.jun + '巡目') +
       '<span class="book-wall">ドラ表示<span class="wall">' + wall + '</span></span></div>';
     var hid = hidden();
     h += '<div class="nani-pick">';
@@ -122,6 +130,16 @@ var Book = (function () {
     if (done) h += resultHtml();
     h += '</div><div class="chin-bar"><button id="bMain" class="primary chin-main">' + mainLabel() + '</button></div>';
     root.innerHTML = h;
+  }
+  // 番号の一覧：アプリで最後に○＝緑・×＝赤・まだ＝白（本の1回目が×だった問題は小さく「本×」）
+  function listHtml() {
+    var st = Store.bookStats();
+    var h = '<div class="card"><p class="small">番号をタップ → その問題へ。「次へ」で次の番号に進みます。<br>🟢 最後に正解　🔴 最後にまちがい　⚪ まだ解いていない</p><div class="book-list">';
+    probs.forEach(function (p) {
+      var s = st[p.no], cls = s ? (s.last === 'ng' ? 'ng' : 'ok') : 'new';
+      h += '<button data-bno="' + p.no + '" class="' + cls + '">' + p.no + (!s && p.mine === '×' ? '<small>本×</small>' : '') + '</button>';
+    });
+    return h + '</div></div>';
   }
   function mainLabel() { return done ? '次へ ▶' : pick === null ? 'パス（答えを見る）' : 'これを切る'; }
   function hideBarHtml(hid) {
@@ -243,6 +261,8 @@ var Book = (function () {
     if (!Nani.isBook() || !e.target.closest('#naniBody')) return;
     var s = e.target.closest('[data-bsel]');
     if (s) { sel = s.dataset.bsel; q = null; editing = false; Nani.render(); return; }
+    var lb = e.target.closest('[data-bno]');
+    if (lb && probs) { setQ(probs.filter(function (p) { return p.no === +lb.dataset.bno; })[0] || null); Nani.render(); window.scrollTo(0, 0); return; }
     var hb = e.target.closest('[data-hide]'), ub = e.target.closest('[data-unhide]');
     if ((hb || ub) && q && !done) {
       if (ub) setHidden(hidden().filter(function (k) { return k !== ub.dataset.unhide; }));

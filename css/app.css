@@ -195,6 +195,12 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .book-hide .bh-list button[data-unhide] { border: 1px solid var(--line); background: #f3f3f3; border-radius: 4px; padding: 2px; opacity: .7; }
 .book-hide .bh-list .tile { --tw: 17px; --th: 23px; }
 .book-restored { font-size: 13px; color: #9a5b00; background: #fff6e5; border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+/* 🆕12/4 ウザク本：番号で選ぶ一覧 */
+.book-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+.book-list button { position: relative; min-height: 48px; border: 2px solid #d6dadf; border-radius: 8px; background: #fff; font-size: 16px; font-weight: bold; color: var(--text, #222); }
+.book-list button.ok { background: #e3f4ea; border-color: #8fcfa9; }
+.book-list button.ng { background: #fdeaea; border-color: #e8a0a0; }
+.book-list button small { position: absolute; top: 1px; right: 3px; font-size: 9px; font-weight: normal; color: var(--ng); }
 .book-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; }
 .book-wall { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sub); margin-left: auto; }
 .book-wall .wall { display: inline-flex; gap: 1px; padding: 2px; background: #e9ecef; border-radius: 4px; }
