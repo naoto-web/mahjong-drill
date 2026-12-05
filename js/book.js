@@ -172,7 +172,7 @@ var Book = (function () {
     (q.list || []).forEach(function (l) {
       var t = tileOf(l[0]).t, cls = t === a ? 'best' : t === pt ? 'mine' : '';
       if (t === pt) inList = true;
-      h += '<tr class="' + cls + '"><td>' + Tiles.one(t) + (l[2] ? '<small>' + UI.esc(l[2]) + '</small>' : '') + (t === pt ? '<small>←選んだ</small>' : '') + (t === a ? '<small class="ans">本の答え</small>' : '') + '</td><td><b>' + l[1] + '枚</b></td></tr>';
+      h += '<tr class="' + cls + '"><td>' + Tiles.one(t) + (typeof l[2] === 'number' ? '<small>' + (l[2] === 0 ? 'テンパイ' : l[2] + 'シャンテン') + '</small>' : l[2] ? '<small>' + UI.esc(l[2]) + '</small>' : '') + (t === pt ? '<small>←選んだ</small>' : '') + (t === a ? '<small class="ans">本の答え</small>' : '') + '</td><td><b>' + l[1] + '枚</b></td></tr>';
     });
     if (pt !== null && !inList) h += '<tr class="mine"><td>' + Tiles.one(pt) + '<small>←選んだ</small></td><td><small>本の一覧にない（受け入れが少ない）</small></td></tr>';
     return h + '</table>' + (q.exp ? '' : '<p class="small">本の答えは受け入れ枚数だけでなく、打点・良形への変化も込みで決まっています。</p>');
