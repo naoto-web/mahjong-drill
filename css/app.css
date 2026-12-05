@@ -205,6 +205,9 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .book-wall { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sub); margin-left: auto; }
 .book-wall .wall { display: inline-flex; gap: 1px; padding: 2px; background: #e9ecef; border-radius: 4px; }
 .book-wall .tile { --tw: 17px; --th: 23px; }
+.book-naki { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 4px 0 8px; color: var(--sub); }
+.book-naki .be-t { display: inline-flex; gap: 1px; }
+.book-naki .tile { --tw: 24px; --th: 32px; }
 .book-after { font-size: 13px; color: var(--sub); margin: 8px 0 2px; }
 .book-exp { background: #f4f8fb; border: 1px solid #c9dbe8; border-radius: 8px; padding: 10px 12px; font-size: 14px; margin: 8px 0; line-height: 1.9; }
 .book-exp .be-s { margin: 0 0 8px; }
