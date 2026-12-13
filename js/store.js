@@ -4,6 +4,8 @@
 //    ⇒ 正本は IndexedDB（mjdrill/kv の 'stats'）。起動直後は localStorage の写しで画面を出し、IndexedDB を読んだら差し替える
 var Store = (function () {
   var KEY = 'mjdrill_v1';
+  // 12/14 1:38までにシート「解いた記録」に残っていたウザク本のまちがい（問題番号:切った牌の番号・古い順）＝fillBookNg が使う（norm より前に置く）
+  var OLD_NG = '30:18 17:22 3:22 24:17 5:22 20:18 23:6 37:17 112:14 90:3 116:23 124:4 58:12 117:2 48:19 114:9 101:15 63:23 74:24 61:23 167:5 53:22';
   var data;
   try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { data = {}; }
   norm();
@@ -24,6 +26,22 @@ var Store = (function () {
     data.bookNote = data.bookNote || {};
     // ウザク本の「消した候補」（12/4 Naoto：さすがにない打牌を選択肢から消す・次に出たときも消えたまま）：問題番号ごと ['4','13r'…]＝牌の番号（0〜33）＋赤5は r
     data.bookHide = data.bookHide || {};
+    return fillBookNg();
+  }
+  // 🆕12/14 Naoto「昔の分も解いた記録のシートから埋めて」：OLD_NG（ファイルの先頭）を使う
+  //  埋めるのは「アプリのまちがい回数 − 牌まで残っている回数」の分だけ、古いほうから＝何回動いても二重にならない
+  function fillBookNg() {
+    var old = {}, changed = false;
+    OLD_NG.split(' ').forEach(function (s) { var a = s.split(':'); (old[a[0]] = old[a[0]] || []).push(a[1]); });
+    Object.keys(old).forEach(function (no) {
+      var b = data.book[no]; if (!b) return;
+      var miss = Math.min(old[no].length, b.n - b.ok - (b.ngN || 0));
+      if (miss <= 0) return;
+      b.ng = b.ng || {};
+      old[no].slice(0, miss).forEach(function (k) { b.ng[k] = (b.ng[k] || 0) + 1; });
+      b.ngN = (b.ngN || 0) + miss; changed = true;
+    });
+    return changed;
   }
   function db() {
     return new Promise(function (ok, ng) {
@@ -39,7 +57,7 @@ var Store = (function () {
   db().then(function (d) {
     var rq = d.transaction('kv').objectStore('kv').get('stats');
     rq.onsuccess = function () {
-      if (rq.result) { data = rq.result; norm(); }
+      if (rq.result) { data = rq.result; if (norm()) save(); }
       else save(true); // 初回：localStorage にあった記録を IndexedDB へ移す
       if (window.Home && !document.getElementById('view-home').hidden) Home.render();
       setReady();
