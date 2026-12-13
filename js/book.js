@@ -1,9 +1,9 @@
 // book.js — 📕ウザク本（11/29・何切るタブの中のモード）
 // ・🔴問題はこの公開リポジトリに置かない：成績シートの「ウザク本」タブ（クロコが書き起こして入れる）を、シートの合言葉で読む → スマホ（IndexedDB 'uzakuBook'）に写しておく＝電波がなくても解ける
 // ・正解＝本の答え（受け入れ最大とはかぎらない＝打点・良形も込み）。答えのあとに本の受け入れ一覧と、Naotoの赤ペンのメモ
-// ・出す順（おまかせ）：アプリでまだ解いていない問題のうち本の1回目が×だった問題 → まだ解いていない問題 → アプリで最後にまちがえた問題 → あとは最後に解いたのが古い順（同じ組の中はランダム）
-//   「まちがいだけ」：アプリで最後にまちがえた問題（まだ解いていなければ本の1回目が×の問題）
-// ・本の1回目の○×は「今の実力」には数えない（Naoto 11/29：昔の結果）＝順番を決めるのにだけ使う
+// ・🔄12/14 本の1回目・2回目の○×もアプリの成績と区別せず合算（Naoto「統一して」・stat()）。11/29の「本の結果は実力に数えない」はやめた
+// ・出す順（おまかせ）：最後にまちがえた問題 → 1回も解いていない問題 → あとは最後に解いたのが古い順（同じ組の中はランダム）
+//   「まちがいだけ」：最後の結果が×の問題（アプリで解いていなければ本の最後の結果）
 var Book = (function () {
   var probs = null, fetched = false, loading = false, err = '';
   var sel = 'auto', q = null, hand = [], pick = null, done = false, judgedAt = 0;
@@ -55,12 +55,23 @@ var Book = (function () {
     if (document.visibilityState === 'visible' && fetched && Date.now() - fetchedAt > 600000) { fetched = false; if (Nani.isBook()) load(); }
   });
 
-  // 次の問題
+  // 🔄12/14 Naoto「本の間違いとアプリ上での間違い区別しなくていい・統一して」：本の1回目・2回目の○×もアプリの成績と合算する
+  //  本の分は切った牌の記録がない＝回数と○×だけ。最後の結果はアプリで解いていればアプリ、まだなら本の最後（2回目があれば2回目）
+  function stat(p) {
+    var s = Store.bookStats()[p.no], n = 0, ok = 0, last = '';
+    [p.mine, p.mine2].forEach(function (m) { if (m === '○' || m === '×') { n++; if (m === '○') ok++; last = m === '○' ? 'ok' : 'ng'; } });
+    var bookN = n;
+    if (s) { n += s.n; ok += s.ok; last = s.last; }
+    return n ? { n: n, ok: ok, last: last, d: s ? s.d || '' : '', ng: s ? s.ng : null, ngKnown: s ? s.ngN || 0 : 0 } : null;
+  }
+
+  // 次の問題：まちがい（最後が×）→ まだ1回も解いていない → あとは最後に解いたのが古い順（本だけの問題がいちばん古い扱い）
   function pickNext() {
-    var st = Store.bookStats(), list = probs.slice();
-    if (sel === 'ng') list = list.filter(function (p) { var s = st[p.no]; return s ? s.last === 'ng' : p.mine === '×'; });
+    var list = probs.slice();
+    if (sel === 'ng') list = list.filter(function (p) { var s = stat(p); return s && s.last === 'ng'; });
     if (!list.length) return null;
-    function rank(p) { var s = st[p.no]; if (!s) return p.mine === '×' ? 0 : 1; return s.last === 'ng' ? 2 : 3; }
+    var st = {}; list.forEach(function (p) { st[p.no] = stat(p); });
+    function rank(p) { var s = st[p.no]; if (!s) return 1; return s.last === 'ng' ? 0 : 3; }
     // 🔄11/29 Naoto「スタートがランダムになってない」：同じ組の中は番号順でなくランダム（番号順だと毎回Q00xから＝本の並びを覚えてしまう）
     var rnd = {}; list.forEach(function (p) { rnd[p.no] = Math.random(); });
     list.sort(function (a, b) {
@@ -135,11 +146,10 @@ var Book = (function () {
   }
   // 番号の一覧：アプリで最後に○＝緑・×＝赤・まだ＝白（本の1回目が×だった問題は小さく「本×」）
   function listHtml() {
-    var st = Store.bookStats();
-    var h = '<div class="card"><p class="small">番号をタップ → その問題へ。「次へ」で次の番号に進みます。<br>🟢 最後に正解　🔴 最後にまちがい　⚪ まだ解いていない</p><div class="book-list">';
+    var h = '<div class="card"><p class="small">番号をタップ → その問題へ。「次へ」で次の番号に進みます。<br>🟢 最後に正解　🔴 最後にまちがい　⚪ まだ解いていない（本で解いた分も含む）</p><div class="book-list">';
     probs.forEach(function (p) {
-      var s = st[p.no], cls = s ? (s.last === 'ng' ? 'ng' : 'ok') : 'new';
-      h += '<button data-bno="' + p.no + '" class="' + cls + '">' + p.no + (!s && p.mine === '×' ? '<small>本×</small>' : '') + '</button>';
+      var s = stat(p), cls = s ? (s.last === 'ng' ? 'ng' : 'ok') : 'new';
+      h += '<button data-bno="' + p.no + '" class="' + cls + '">' + p.no + '</button>';
     });
     return h + '</div></div>';
   }
@@ -159,13 +169,12 @@ var Book = (function () {
 
   function resultHtml() {
     var a = tileOf(q.ans).t, pt = pick === null ? null : hand[pick].t, ok = pt === a, pass = pt === null;
-    var st = Store.bookStats()[q.no];
+    var st = stat(q);
     var h = '<div class="book-after"><b>' + pad(q.no) + '</b></div>';
     // 🔄12/14 Naoto：判定の枠に正解の牌を大きく
     var at = tileOf(q.ans);
     h += '<div class="chin-judge ' + (ok ? 'ok' : pass ? 'pass' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : pass ? '⏭ パス' : '❌ 不正解') + '</div>' +
-      '<div class="cj-ans">' + Tiles.one(at.t, { red: at.red }) + '<span>' + tileName(a) + '切り</span></div>' +
-      (q.mine ? '<div class="cj-sub">本の1回目 ' + q.mine + (q.mine2 ? '・2回目 ' + q.mine2 : '') + '</div>' : '') + '</div>';
+      '<div class="cj-ans">' + Tiles.one(at.t, { red: at.red }) + '<span>' + tileName(a) + '切り</span></div></div>';
     h += historyHtml(st);
     if (q.exp) h += '<div class="book-exp"><div class="be-h">📖 本の解説</div>' + expHtml(q.exp) + '</div>';
     if (restored) h += '<p class="book-restored">🗑 本の答え（' + tileName(a) + '）を候補から消していたので戻しました</p>';
@@ -185,13 +194,13 @@ var Book = (function () {
   function historyHtml(st) {
     if (!st) return '';
     var ngN = st.n - st.ok;
-    var h = '<div class="book-hist"><div class="bh-nums">このアプリで <b>' + st.n + '回</b>解いて　<span class="okc">⭕ ' + st.ok + '回</span>　<span class="ngc">❌ ' + ngN + '回</span></div>';
+    var h = '<div class="book-hist"><div class="bh-nums"><b>' + st.n + '回</b>解いて　<span class="okc">⭕ ' + st.ok + '回</span>　<span class="ngc">❌ ' + ngN + '回</span></div>';
     if (ngN) {
       var ng = st.ng || {}, ks = Object.keys(ng).sort(function (x, y) { return ng[y] - ng[x]; });
-      var old = ngN - (st.ngN || 0);
+      var old = ngN - st.ngKnown; // 本の分・12/14より前の分＝切った牌が残っていない
       h += '<div class="bh-ng"><span class="small">まちがえたときに選んだ牌</span><div class="bh-tiles">' + ks.map(function (k) {
         return '<span class="bh-item">' + (k === 'pass' ? '<small>パス</small>' : Tiles.one(+k)) + '<small>×' + ng[k] + '</small></span>'; }).join('') +
-        (old > 0 ? '<span class="bh-item"><small>記録前 ' + old + '回</small></span>' : '') + '</div></div>';
+        (old > 0 ? '<span class="bh-item"><small>牌の記録なし ' + old + '回</small></span>' : '') + '</div></div>';
     }
     return h + '</div>';
   }
@@ -263,16 +272,15 @@ var Book = (function () {
   // 📊 分析の欄（何切るの分析の上に出す）
   function analysisHtml() {
     if (!probs || !probs.length) return '';
-    var st = Store.bookStats(), seen = 0, n = 0, ok = 0, ngs = [], fixed = 0;
+    var seen = 0, n = 0, ok = 0, ngs = [];
     probs.forEach(function (p) {
-      var s = st[p.no]; if (!s) return;
+      var s = stat(p); if (!s) return;
       seen++; n += s.n; ok += s.ok;
-      if (s.last === 'ng') ngs.push(p.no); else if (p.mine === '×') fixed++;
+      if (s.last === 'ng') ngs.push(p.no);
     });
     var h = '<div class="card an-card"><h3 class="an-h">📕 ウザク本</h3>';
     if (!seen) return h + '<p class="small">まだ解いていません（' + probs.length + '問 入っています）</p></div>';
-    h += '<p>解いた問題 <b>' + seen + ' / ' + probs.length + '問</b>　正答率 <b>' + Math.round(ok / n * 100) + '%</b><small>（' + ok + '/' + n + '回）</small></p>';
-    h += '<p class="small">本の1回目で×だった問題のうち、アプリで正解できた：' + fixed + '問</p>';
+    h += '<p>解いた問題 <b>' + seen + ' / ' + probs.length + '問</b>　正答率 <b>' + Math.round(ok / n * 100) + '%</b><small>（' + ok + '/' + n + '回・本で解いた分も含む）</small></p>';
     h += ngs.length ? '<p class="an-msg">🔴 いま×の問題：' + ngs.map(pad).join('・') + '</p>' : '<p class="small">いま×の問題はありません</p>';
     return h + '</div>';
   }
