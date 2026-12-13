@@ -160,9 +160,13 @@ var Book = (function () {
   function resultHtml() {
     var a = tileOf(q.ans).t, pt = pick === null ? null : hand[pick].t, ok = pt === a, pass = pt === null;
     var st = Store.bookStats()[q.no];
-    var h = '<div class="book-after"><b>' + pad(q.no) + '</b>　' + (st ? 'このアプリで ' + st.n + '回中 ' + st.ok + '回正解' : '') + '</div>';
+    var h = '<div class="book-after"><b>' + pad(q.no) + '</b></div>';
+    // 🔄12/14 Naoto：判定の枠に正解の牌を大きく
+    var at = tileOf(q.ans);
     h += '<div class="chin-judge ' + (ok ? 'ok' : pass ? 'pass' : 'ng') + '"><div class="cj-big">' + (ok ? '⭕ 正解！' : pass ? '⏭ パス' : '❌ 不正解') + '</div>' +
-      '<div class="cj-sub">本の答え ' + tileName(a) + '切り' + (q.mine ? '　（本の1回目 ' + q.mine + (q.mine2 ? '・2回目 ' + q.mine2 : '') + '）' : '') + '</div></div>';
+      '<div class="cj-ans">' + Tiles.one(at.t, { red: at.red }) + '<span>' + tileName(a) + '切り</span></div>' +
+      (q.mine ? '<div class="cj-sub">本の1回目 ' + q.mine + (q.mine2 ? '・2回目 ' + q.mine2 : '') + '</div>' : '') + '</div>';
+    h += historyHtml(st);
     if (q.exp) h += '<div class="book-exp"><div class="be-h">📖 本の解説</div>' + expHtml(q.exp) + '</div>';
     if (restored) h += '<p class="book-restored">🗑 本の答え（' + tileName(a) + '）を候補から消していたので戻しました</p>';
     else { var hid = hidden(); if (hid.length) h += '<p class="small">この問題で消している候補：' + hid.map(function (k) { return tileName(parseInt(k, 10)); }).join('・') + '（解くときの下の欄から戻せます）</p>'; }
@@ -176,6 +180,20 @@ var Book = (function () {
     });
     if (pt !== null && !inList) h += '<tr class="mine"><td>' + Tiles.one(pt) + '<small>←選んだ</small></td><td><small>本の一覧にない（受け入れが少ない）</small></td></tr>';
     return h + '</table>' + (q.exp ? '' : '<p class="small">本の答えは受け入れ枚数だけでなく、打点・良形への変化も込みで決まっています。</p>');
+  }
+  // 🆕12/14 この問題の成績：解いた回数・正解・まちがい＋まちがえたときに選んだ牌（多い順）
+  function historyHtml(st) {
+    if (!st) return '';
+    var ngN = st.n - st.ok;
+    var h = '<div class="book-hist"><div class="bh-nums">このアプリで <b>' + st.n + '回</b>解いて　<span class="okc">⭕ ' + st.ok + '回</span>　<span class="ngc">❌ ' + ngN + '回</span></div>';
+    if (ngN) {
+      var ng = st.ng || {}, ks = Object.keys(ng).sort(function (x, y) { return ng[y] - ng[x]; });
+      var old = ngN - (st.ngN || 0);
+      h += '<div class="bh-ng"><span class="small">まちがえたときに選んだ牌</span><div class="bh-tiles">' + ks.map(function (k) {
+        return '<span class="bh-item">' + (k === 'pass' ? '<small>パス</small>' : Tiles.one(+k)) + '<small>×' + ng[k] + '</small></span>'; }).join('') +
+        (old > 0 ? '<span class="bh-item"><small>記録前 ' + old + '回</small></span>' : '') + '</div></div>';
+    }
+    return h + '</div>';
   }
   // 牌の入った文（本の解説・赤ペン・追加メモ）。牌の書き方：
   //  ・[ ] の中＝牌（[5m] [123p] [四] [⑧] [中] [四五六] など・漢数字＝萬子、丸数字＝筒子、東南西北白發中）

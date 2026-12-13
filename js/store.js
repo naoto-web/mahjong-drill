@@ -135,6 +135,8 @@ var Store = (function () {
     if (lastEv) { lastEv.k = 'Q' + String(no).padStart(3, '0'); lastEv.x = { no: no, p: picked, ans: ans, pick: code(picked), book: code(ans) }; }
     var b = data.book[no] = data.book[no] || { n: 0, ok: 0 };
     b.n++; if (ok) b.ok++; b.last = ok ? 'ok' : 'ng'; b.d = today(); b.p = picked;
+    // 🆕12/14 Naoto「間違いの時は何を選んだのか表示」：まちがえた（パス含む）ときに切った牌の回数＝ng { '牌の番号' or 'pass': 回数 }。この日より前のまちがいは中身が残っていない＝b.ngN との差で出す
+    if (!ok) { b.ng = b.ng || {}; var k = picked === null ? 'pass' : String(picked); b.ng[k] = (b.ng[k] || 0) + 1; b.ngN = (b.ngN || 0) + 1; }
     save();
   }
   function bookStats() { return data.book; }

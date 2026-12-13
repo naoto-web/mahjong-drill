@@ -262,6 +262,18 @@ input.num:focus { outline: 2px solid var(--accent); border-color: var(--accent);
 .chin-judge.pass { background: #7a828c; }
 .cj-big { font-size: 30px; font-weight: 800; letter-spacing: .05em; }
 .cj-sub { font-size: 15px; margin-top: 2px; opacity: .95; }
+/* 12/14 正解の牌を大きく（ウザク本） */
+.cj-ans { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 8px 0 4px; }
+.cj-ans .tile { --tw: 60px; --th: 80px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.3)); }
+.cj-ans span { font-size: 22px; font-weight: 700; }
+/* 12/14 この問題の成績 */
+.book-hist { background: #f6f7f9; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0 0 8px; font-size: 14px; }
+.book-hist .okc { color: #1e9e62; font-weight: 700; }
+.book-hist .ngc { color: #d64545; font-weight: 700; }
+.book-hist .bh-ng { margin-top: 6px; }
+.book-hist .bh-tiles { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.book-hist .bh-item { display: inline-flex; align-items: center; gap: 3px; }
+.book-hist .tile { --tw: 28px; --th: 37px; }
 @keyframes cjPop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .ta-bar { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; margin-bottom: 4px; }
 .ta-bar #taTime { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
