@@ -228,7 +228,22 @@ var Book = (function () {
       .replace(/\[([^\]\n]{1,30})\]/g, function (m, inner) { var c = toCode(inner); return c ? tilesHtml(c) : m; })
       .replace(/(^|[^0-9A-Za-z])((?:\d+[mpsz])+)(?![0-9A-Za-z])/g, function (m, pre, code) { return pre + tilesHtml(code); })
       .replace(/[①-⑨]+/g, function (m) { return tilesHtml(toCode(m)); })
+      .replace(/[東南西北白發発中]+/g, honor)
       .replace(/\n/g, '<br>');
+  }
+  // 🆕12/14 Naoto「メモの東とかって牌の画像として表示されないの？」：かっこなしの字牌も、牌の話のときだけ絵にする
+  //  前＝漢字でない（「打」はOK）・「ん」でない（真ん中）／後ろ＝牌の話で続く文字（を・ポン・トイツ・引き・切り…）／東家・東1局・途中・中途・心中・一発などは前後が漢字か数字なので絵にしない
+  //  それでもまちがえる言い回しは HONOR_NG に足す。必ず絵にしたいときは [中] とかっこで
+  var HONOR_NEXT = 'をのポトカ単引切暗対待受シとやはがも・、。，）) \n<', HONOR_NG = ['中を切れ', '真ん中', '中ぶく', 'この中', 'その中', 'の中から'];
+  function honor(m, off, s) {
+    var prev = s[off - 1] || '', next = s[off + m.length] || '';
+    var strong = next && 'ポトカ暗単'.indexOf(next) >= 0; // 東ポン・南トイツ・白暗刻など＝前が漢字でも牌（一応東ポン）
+    if (prev && /[0-9０-９]/.test(prev)) return m;
+    if (!strong && prev && /[一-鿿々]/.test(prev) && prev !== '打') return m;
+    if (prev === 'ん') return m;
+    if (next && HONOR_NEXT.indexOf(next) < 0) return m;
+    for (var i = 0; i < HONOR_NG.length; i++) { var w = HONOR_NG[i], j = s.lastIndexOf(w, off + m.length); if (j >= 0 && j <= off && off < j + w.length) return m; }
+    return tilesHtml(toCode(m));
   }
   // 本の解説（11/29）：1文ずつ改行して読みやすく（🔄11/30 Naoto「改行がなく読みづらい」）。「」（）の中の。では切らない
   function expHtml(s) {
